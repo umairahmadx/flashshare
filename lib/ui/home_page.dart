@@ -8,6 +8,7 @@ import 'package:flashshare/logs/log_store.dart';
 import 'package:flashshare/models.dart';
 import 'package:flashshare/share/share_handler.dart';
 import 'package:flashshare/storage/history_store.dart';
+import 'package:flashshare/ui/brand_logo.dart';
 import 'package:flashshare/ui/clipboard.dart';
 import 'package:flashshare/ui/confirm_dialog.dart';
 import 'package:flashshare/ui/history_screen.dart';
@@ -429,15 +430,7 @@ class _SideNav extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final ink = InkPalette.of(context);
-    final brandTile = Container(
-      width: 36,
-      height: 36,
-      decoration: BoxDecoration(
-        color: ink.tileBg,
-        borderRadius: BorderRadius.circular(AppRadius.tile),
-      ),
-      child: Icon(Icons.bolt_rounded, color: ink.onAccent, size: 20),
-    );
+    const brandTile = BrandLogo(size: 38, radius: 10);
     return Container(
       width: expanded ? 240 : 84,
       decoration: BoxDecoration(
@@ -718,15 +711,21 @@ class _ShellHeader extends StatelessWidget {
                       Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          Icon(Icons.bolt_rounded, color: ink.ink, size: 28),
-                          const SizedBox(width: 2),
                           GestureDetector(
                             onLongPress: onLongPressWordmark,
-                            child: Text(
-                              'Flash Share',
-                              style: Theme.of(
-                                context,
-                              ).appBarTheme.titleTextStyle,
+                            behavior: HitTestBehavior.opaque,
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                const BrandLogo(size: 30, radius: 8),
+                                const SizedBox(width: 8),
+                                Text(
+                                  'Flash Share',
+                                  style: Theme.of(
+                                    context,
+                                  ).appBarTheme.titleTextStyle,
+                                ),
+                              ],
                             ),
                           ),
                           if (uploading > 0) ...[
@@ -927,6 +926,7 @@ class _SendTab extends StatelessWidget {
               border: Border.all(color: ink.line),
             ),
             child: _EmptyHint(
+              brand: true,
               icon: Icons.bolt_rounded,
               text: totalShares == 0
                   ? 'Your shared links will appear here. Pick a file to create your first one.'
@@ -1023,6 +1023,7 @@ class _SendTab extends StatelessWidget {
                   Padding(
                     padding: const EdgeInsets.only(top: AppSpacing.xl),
                     child: _EmptyHint(
+                      brand: true,
                       icon: Icons.bolt_rounded,
                       text: totalShares == 0
                           ? 'No shares yet — pick a file to create your first link.'
@@ -1162,11 +1163,13 @@ class _EmptyHint extends StatelessWidget {
   final String text;
   final String? actionLabel;
   final VoidCallback? onAction;
+  final bool brand;
   const _EmptyHint({
     required this.icon,
     required this.text,
     this.actionLabel,
     this.onAction,
+    this.brand = false,
   });
 
   @override
@@ -1176,7 +1179,10 @@ class _EmptyHint extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 24),
       child: Column(
         children: [
-          Icon(icon, size: 44, color: ink.faint),
+          if (brand)
+            const BrandLogo(size: 52, radius: 14)
+          else
+            Icon(icon, size: 44, color: ink.faint),
           const SizedBox(height: AppSpacing.md),
           Text(
             text,

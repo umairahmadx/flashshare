@@ -357,7 +357,7 @@ flutter test
 node --no-warnings --test test/cloudflare_functions.test.mjs
 ```
 
-The Dart suite (83 tests) covers responsive web/desktop layouts, API contracts and error shapes, path/header
+The Dart suite (84 tests) covers responsive web/desktop layouts, API contracts and error shapes, path/header
 hardening, upload modes and multipart cleanup, share handling, history
 persistence, filtering/sorting/expiry rules, logging, widget navigation, and a
 static check that colour literals stay in `lib/ui/theme.dart`. The 6 Node tests

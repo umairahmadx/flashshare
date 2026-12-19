@@ -8,6 +8,9 @@ to [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- The Flash Share logo is now used in the app UI: side navigation (full and
+  compact rails), the mobile header, and Send empty states, picking the
+  light/dark mark to match the active theme.
 - Responsive web/desktop workspace: persistent sidebar navigation with a
   compact icon rail on tablets, two-column Send layout with a hover-aware drop
   zone and highlights, wrapped History filters with compact desktop cards,
