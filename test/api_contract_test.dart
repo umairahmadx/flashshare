@@ -1,5 +1,6 @@
 import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:flashshare/api/api_config.dart';
 import 'package:flashshare/api/storage_client.dart';
 
 // These payloads mirror the live storage.to responses, captured by probing the
@@ -75,4 +76,46 @@ void main() {
       throwsA(isA<StorageException>()),
     );
   });
+
+  test('nested error objects surface their readable message', () async {
+    final client = HttpStorageClient(_dio({
+      '/upload/confirm': {
+        'success': false,
+        'error': {'code': 'not_found', 'message': 'No such route'},
+      },
+    }), 'vtok');
+    await expectLater(
+      client.uploadConfirm(
+          filename: 'x', size: 1, contentType: 'text/plain', r2Key: 'k'),
+      throwsA(isA<StorageException>().having(
+          (e) => e.message, 'message', 'No such route')),
+    );
+  });
+
+  test('path ids are encoded and header injection is rejected', () async {
+    RequestOptions? captured;
+    final dio = Dio();
+    dio.interceptors.add(InterceptorsWrapper(onRequest: (o, h) {
+      captured = o;
+      h.resolve(Response(requestOptions: o, statusCode: 200, data: {'success': true}));
+    }));
+    final client = HttpStorageClient(dio, 'vtok', baseUrl: 'https://proxy.example/api/');
+    expect(client.baseUrl, 'https://proxy.example/api');
+    await client.deleteFile('a/b?c', 'owner-ok');
+    expect(captured!.uri.toString(),
+        'https://proxy.example/api/file/a%2Fb%3Fc');
+    expect(captured!.headers['Authorization'], 'Owner owner-ok');
+
+    await expectLater(
+      client.deleteFile('id', 'bad\r\nX-Evil: 1'),
+      throwsArgumentError,
+    );
+  });
+
+  test('normalizeBaseUrl trims whitespace and trailing slashes', () {
+    expect(normalizeBaseUrl(' https://x.test/api/// '), 'https://x.test/api');
+  });
+
+
+
 }

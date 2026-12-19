@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:flashshare/api/storage_client.dart';
 import 'package:flashshare/logs/log_store.dart';
@@ -84,7 +85,12 @@ class _SettingsTabState extends State<SettingsTab> {
           margin: EdgeInsets.zero,
           child: ListTile(
             leading: const Icon(Icons.cloud_upload_outlined),
-            title: const Text('Keep uploading when minimized'),
+            title: Text(kIsWeb
+                ? 'Keep this tab open while uploading'
+                : 'Keep uploading when minimized'),
+            subtitle: Text(kIsWeb
+                ? 'Browser uploads pause if the tab is closed.'
+                : 'Uses an Android foreground service notification.'),
           ),
         ),
         const _SectionLabel('Usage'),

@@ -3,6 +3,7 @@ import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:fluttertoast/fluttertoast.dart';
+import 'package:flashshare/api/api_config.dart';
 import 'package:flashshare/api/logging_interceptor.dart';
 import 'package:flashshare/api/storage_client.dart';
 import 'package:flashshare/logs/log_store.dart';
@@ -25,11 +26,17 @@ ThemeMode _modeFrom(String s) =>
 // keep the app alive instead. Everything lands in the in-app log screen too.
 void _reportError(Object error, StackTrace? stack) {
   LogStore.instanceOrNull?.error('Unhandled: $error', stack: stack, source: 'app');
-  Fluttertoast.showToast(
-    msg: 'Something went wrong: $error',
-    toastLength: Toast.LENGTH_LONG,
-    gravity: ToastGravity.BOTTOM,
-  );
+  try {
+    // Safe before runApp / on platforms where the toast plugin is missing:
+    // a failed secondary notification must never become another uncaught error.
+    Fluttertoast.showToast(
+      msg: 'Something went wrong: $error',
+      toastLength: Toast.LENGTH_LONG,
+      gravity: ToastGravity.BOTTOM,
+    ).then((_) {}, onError: (_) {});
+  } catch (_) {
+    // Ignore — the error is already recorded in LogStore and printed below.
+  }
   // ignore: avoid_print
   print('[flashshare] uncaught error: $error\n$stack');
 }
@@ -61,22 +68,33 @@ void main() {
 Future<void> _startApp() async {
   // The log is created first: a startup failure in prefs or a plugin is exactly
   // the kind of bug that would otherwise be invisible (a black screen, no log).
-  final logs = await LogStore.create();
+  LogStore? logs;
+  try {
+    logs = await LogStore.create();
+  } catch (e, st) {
+    _reportError(e, st);
+    runApp(_StartupErrorApp(message: 'Could not initialize logs: $e'));
+    return;
+  }
   try {
     final store = await HistoryStore.create();
     final settings = await SettingsStore.create();
     final token = await store.getVisitorToken();
     final initialMode = _modeFrom(settings.themeMode);
+    final apiBase = defaultApiBaseUrl();
     logs.info(
       'App started — ${kIsWeb ? 'web' : defaultTargetPlatform.name}, '
-      'theme=${initialMode.name}, history=${store.getAll().length}',
+      'api=$apiBase, theme=${initialMode.name}, history=${store.getAll().length}',
       source: 'app',
     );
     final apiDio = Dio(BaseOptions(
-      baseUrl: 'https://storage.to/api',
+      baseUrl: apiBase,
       validateStatus: (_) => true,
+      connectTimeout: const Duration(seconds: 20),
+      receiveTimeout: const Duration(seconds: 30),
+      sendTimeout: const Duration(seconds: 30),
     ))..interceptors.add(LogStoreInterceptor(source: 'api'));
-    final client = HttpStorageClient(apiDio, token);
+    final client = HttpStorageClient(apiDio, token, baseUrl: apiBase);
     // R2 gets the interceptor too: a failed PUT to a presigned URL is the most
     // common upload failure and used to be invisible in the log.
     final r2Dio = Dio(BaseOptions(validateStatus: (_) => true))
@@ -96,7 +114,30 @@ Future<void> _startApp() async {
     FlutterError.onError?.call(
         FlutterErrorDetails(exception: e, stack: st, library: 'flashshare startup'));
     _reportError(e, st);
+    runApp(_StartupErrorApp(message: 'Startup failed: $e'));
   }
+}
+
+/// Visible failure screen instead of a silent black window when startup fails.
+class _StartupErrorApp extends StatelessWidget {
+  final String message;
+  const _StartupErrorApp({required this.message});
+
+  @override
+  Widget build(BuildContext context) => MaterialApp(
+        debugShowCheckedModeBanner: false,
+        home: Scaffold(
+          body: Center(
+            child: Padding(
+              padding: const EdgeInsets.all(24),
+              child: SelectableText(
+                'Flash Share could not start.\n\n$message',
+                textAlign: TextAlign.center,
+              ),
+            ),
+          ),
+        ),
+      );
 }
 
 class FlashShareApp extends StatefulWidget {

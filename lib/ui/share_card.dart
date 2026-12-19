@@ -184,8 +184,8 @@ class _ShareThumb extends StatelessWidget {
           imageUrl: url,
           fit: BoxFit.cover,
           fadeInDuration: const Duration(milliseconds: 150),
-          placeholder: (_, __) => fallback,
-          errorWidget: (_, __, ___) => fallback,
+          placeholder: (_, _) => fallback,
+          errorWidget: (_, _, _) => fallback,
         ),
       ),
     );

@@ -1,9 +1,8 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flashshare/logs/log_store.dart';
+import 'package:flashshare/ui/clipboard.dart';
 import 'package:flashshare/ui/confirm_dialog.dart';
 import 'package:flashshare/ui/theme.dart';
-import 'package:flashshare/ui/toast.dart';
 
 /// The in-app event log: every action, network call, warning and crash the app
 /// recorded — including the ones that would otherwise vanish (uncaught errors,
@@ -65,14 +64,17 @@ class _LogsScreenState extends State<LogsScreen> {
             tooltip: 'Copy all',
             onPressed: widget.store.entries.isEmpty
                 ? null
-                : () {
-                    Clipboard.setData(ClipboardData(
-                        text: _allEntries
+                : () async {
+                    final ok = await copyTextToClipboard(
+                        context,
+                        _allEntries
                             .map((e) => e.copyText())
-                            .join('\n\n')));
-                    AppLog.info('All logs copied to the clipboard',
-                        source: 'logs');
-                    showToast(context, 'All logs copied');
+                            .join('\n\n'),
+                        successMessage: 'All logs copied');
+                    if (ok) {
+                      AppLog.info('All logs copied to the clipboard',
+                          source: 'logs');
+                    }
                   },
           ),
           IconButton(
@@ -149,10 +151,9 @@ class _LogsScreenState extends State<LogsScreen> {
                                       _expanded.toggle(e.timestamp);
                                     })
                                 : null,
-                            onCopy: () {
-                              Clipboard.setData(
-                                  ClipboardData(text: e.copyText()));
-                              showToast(context, 'Copied');
+                            onCopy: () async {
+                              await copyTextToClipboard(context, e.copyText(),
+                                  successMessage: 'Copied');
                             },
                           );
                         },

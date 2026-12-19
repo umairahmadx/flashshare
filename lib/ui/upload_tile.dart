@@ -143,8 +143,8 @@ class _TileVisual extends StatelessWidget {
         child: CachedNetworkImage(
           imageUrl: url,
           fit: BoxFit.cover,
-          errorWidget: (_, __, ___) => solid,
-          placeholder: (_, __) => solid,
+          errorWidget: (_, _, _) => solid,
+          placeholder: (_, _) => solid,
         ),
       ),
     );

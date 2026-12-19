@@ -1,5 +1,6 @@
 import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
+import 'package:flashshare/api/api_config.dart';
 import 'package:flashshare/models.dart';
 
 abstract class StorageClient {
@@ -34,20 +35,37 @@ abstract class StorageClient {
 
 class HttpStorageClient implements StorageClient {
   final Dio _dio;
+  final String baseUrl;
   String visitorToken;
-  static const _base = 'https://storage.to/api';
 
-  HttpStorageClient(this._dio, this.visitorToken) {
-    _dio.options = BaseOptions(baseUrl: _base, validateStatus: (_) => true);
+  HttpStorageClient(this._dio, this.visitorToken, {String? baseUrl})
+      : baseUrl = normalizeBaseUrl(baseUrl ?? defaultApiBaseUrl()) {
+    _dio.options.baseUrl = this.baseUrl;
+    _dio.options.validateStatus = (_) => true;
+  }
+
+  /// Header values derived from credentials must not contain CR/LF, otherwise
+  /// a tampered preferences file could try to inject another HTTP header.
+  static String _safeHeaderValue(String value, String name) {
+    if (value.isEmpty || value.contains('\r') || value.contains('\n')) {
+      throw ArgumentError('Invalid $name');
+    }
+    return value;
   }
 
   Map<String, String> get _visitorHeaders => {
-        'X-Visitor-Token': visitorToken,
+        'X-Visitor-Token':
+            _safeHeaderValue(visitorToken, 'visitor token'),
         'Content-Type': 'application/json',
       };
 
-  Map<String, String> _owner(String t) =>
-      {'Authorization': 'Owner $t', 'Content-Type': 'application/json'};
+  Map<String, String> _owner(String t) => {
+        'Authorization':
+            'Owner ${_safeHeaderValue(t, 'owner token')}',
+        'Content-Type': 'application/json',
+      };
+
+  String _segment(String value) => Uri.encodeComponent(value);
 
   @override
   Future<UploadInit> uploadInit(String filename, String ct, int size) async {
@@ -55,7 +73,7 @@ class HttpStorageClient implements StorageClient {
         options: Options(headers: _visitorHeaders),
         data: {'filename': filename, 'content_type': ct, 'size': size});
     _assertOk(r);
-    return UploadInit.fromJson(r.data as Map<String, dynamic>);
+    return UploadInit.fromJson(_asMap(r.data));
   }
 
   @override
@@ -66,10 +84,14 @@ class HttpStorageClient implements StorageClient {
         data: {'upload_id': uploadId, 'part_numbers': partNumbers});
     _assertOk(r);
     // Live response: {"success": true, "urls": {"3": "https://..."}}
-    final urls = r.data['urls'] as Map;
+    final urls = _asMap(r.data)['urls'];
+    if (urls is! Map) {
+      throw StorageException('Malformed /upload/parts response', r.statusCode);
+    }
     return {
       for (var e in urls.entries)
-        int.parse(e.key as String): e.value as String
+        if (int.tryParse('${e.key}') != null && e.value is String)
+          int.parse('${e.key}'): e.value as String
     };
   }
 
@@ -113,39 +135,57 @@ class HttpStorageClient implements StorageClient {
     final r = await _dio.post('/upload/confirm',
         options: Options(headers: _visitorHeaders), data: body);
     _assertOk(r);
+    final data = _asMap(r.data);
+    final file = data['file'];
+    final owner = data['owner_token'];
+    if (file is! Map || owner is! String) {
+      throw StorageException('Malformed /upload/confirm response', r.statusCode);
+    }
     return FileRecord.fromJson(
-        r.data['file'] as Map<String, dynamic>, r.data['owner_token'] as String);
+        Map<String, dynamic>.from(file), owner);
   }
 
   @override
   Future<Collection> createCollection({int? expectedFileCount}) async {
     final data = <String, Object>{};
-    if (expectedFileCount != null) data['expected_file_count'] = expectedFileCount;
+    if (expectedFileCount != null) {
+      data['expected_file_count'] = expectedFileCount;
+    }
     final r = await _dio.post('/collection',
         options: Options(headers: _visitorHeaders), data: data);
     _assertOk(r);
+    final body = _asMap(r.data);
+    final collection = body['collection'];
+    final owner = body['owner_token'];
+    if (collection is! Map || owner is! String) {
+      throw StorageException('Malformed /collection response', r.statusCode);
+    }
     return Collection.fromJson(
-        r.data['collection'] as Map<String, dynamic>, r.data['owner_token'] as String);
+        Map<String, dynamic>.from(collection), owner);
   }
 
   @override
   Future<void> deleteFile(String id, String ownerToken) async {
-    final r = await _dio.delete('/file/$id',
+    final r = await _dio.delete('/file/${_segment(id)}',
         options: Options(headers: _owner(ownerToken)));
     _assertOk(r);
   }
 
   @override
   Future<void> deleteCollection(String id, String ownerToken) async {
-    final r = await _dio.delete('/collection/$id',
+    final r = await _dio.delete('/collection/${_segment(id)}',
         options: Options(headers: _owner(ownerToken)));
     _assertOk(r);
   }
 
   // 'file' or 'collection' — the settings endpoints mirror each other exactly,
   // so one private helper serves both.
-  String _path(String kind, String id) =>
-      kind == 'collection' ? '/collection/$id' : '/file/$id';
+  String _path(String kind, String id) {
+    if (kind != 'file' && kind != 'collection') {
+      throw ArgumentError.value(kind, 'kind');
+    }
+    return '/$kind/${_segment(id)}';
+  }
 
   @override
   Future<void> setPassword(
@@ -164,7 +204,8 @@ class HttpStorageClient implements StorageClient {
   }
 
   @override
-  Future<void> setExpiry(String kind, String id, int? days, String ownerToken) async {
+  Future<void> setExpiry(
+      String kind, String id, int? days, String ownerToken) async {
     final r = await _dio.post('${_path(kind, id)}/expiry',
         options: Options(headers: _owner(ownerToken)),
         data: days == null ? {} : {'days': days});
@@ -185,9 +226,12 @@ class HttpStorageClient implements StorageClient {
   @override
   Future<void> uploadThumbnail(
       String id, Uint8List bytes, String ownerToken) async {
-    final r = await _dio.post('/file/$id/thumbnail',
+    final r = await _dio.post('/file/${_segment(id)}/thumbnail',
         options: Options(
-          headers: {'Authorization': 'Owner $ownerToken'},
+          headers: {
+            'Authorization':
+                'Owner ${_safeHeaderValue(ownerToken, 'owner token')}',
+          },
           contentType: 'image/jpeg',
         ),
         data: FormData.fromMap({
@@ -201,19 +245,38 @@ class HttpStorageClient implements StorageClient {
     final r = await _dio.get('/bandwidth/status',
         options: Options(headers: _visitorHeaders));
     _assertOk(r);
-    return Map<String, dynamic>.from(r.data as Map);
+    return Map<String, dynamic>.from(_asMap(r.data));
+  }
+
+  static Map<String, dynamic> _asMap(Object? data) {
+    if (data is Map) return Map<String, dynamic>.from(data);
+    throw StorageException('Unexpected non-JSON response from server');
   }
 
   void _assertOk(Response r) {
     final data = r.data;
     if (data is Map && data['success'] == false) {
-      throw StorageException(
-          data['error']?.toString() ?? 'Request failed (${r.statusCode})',
+      throw StorageException(_errorMessage(data['error'], r.statusCode),
           r.statusCode);
     }
     if (r.statusCode != null && r.statusCode! >= 400) {
-      throw StorageException('HTTP ${r.statusCode}', r.statusCode);
+      final detail = data is Map ? _errorMessage(data['error'], r.statusCode) : null;
+      throw StorageException(detail ?? 'HTTP ${r.statusCode}', r.statusCode);
     }
+  }
+
+  /// storage.to may return `"error": "message"` or
+  /// `"error": {"code": "...", "message": "..."}`. Prefer the readable message.
+  static String _errorMessage(Object? error, int? statusCode) {
+    if (error is Map) {
+      final message = error['message'] ?? error['code'];
+      if (message != null && message.toString().isNotEmpty) {
+        return message.toString();
+      }
+    } else if (error != null && error.toString().isNotEmpty) {
+      return error.toString();
+    }
+    return 'Request failed (${statusCode ?? 'network'})';
   }
 }
 
@@ -222,5 +285,6 @@ class StorageException implements Exception {
   final int? statusCode;
   StorageException(this.message, [this.statusCode]);
   @override
-  String toString() => 'StorageException($statusCode): $message';
+  String toString() =>
+      statusCode == null ? message : 'StorageException($statusCode): $message';
 }

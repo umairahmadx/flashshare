@@ -1,8 +1,8 @@
 name: flashshare
-description: "A new Flutter project."
+description: "No-login temporary file sharing for Android and the web."
 # The following line prevents the package from being accidentally published to
 # pub.dev using `flutter pub publish`. This is preferred for private packages.
-publish_to: 'none' # Remove this line if you wish to publish to pub.dev
+publish_to: 'none'
 
 # The following defines the version and build number for your application.
 # A version number is three numbers separated by dots, like 1.2.43
@@ -16,7 +16,7 @@ publish_to: 'none' # Remove this line if you wish to publish to pub.dev
 # https://developer.apple.com/library/archive/documentation/General/Reference/InfoPlistKeyReference/Articles/CoreFoundationKeys.html
 # In Windows, build-name is used as the major, minor, and patch parts
 # of the product and file versions while build-number is used as the build suffix.
-version: 1.2.0
+version: 1.3.0+1
 
 environment:
   sdk: ^3.10.7
@@ -49,11 +49,13 @@ dependencies:
   path_provider: ^2.1.6
   flutter_cache_manager: ^3.4.1
   pdfx: ^2.9.2
+  web: ^1.1.1
 
 dev_dependencies:
   flutter_test:
     sdk: flutter
   flutter_launcher_icons: ^0.14.3
+  flutter_lints: ^6.0.0
 
 flutter_launcher_icons:
   image_path: "assets/logo_light.png"
@@ -62,15 +64,8 @@ flutter_launcher_icons:
   web:
     generate: true
     image_path: "assets/logo_light.png"
-    background_color: "#0175C2"
-    theme_color: "#0175C2"
-
-  # The "flutter_lints" package below contains a set of recommended lints to
-  # encourage good coding practices. The lint set provided by the package is
-  # activated in the `analysis_options.yaml` file located at the root of your
-  # package. See that file for information about deactivating specific lint
-  # rules and activating additional ones.
-  flutter_lints: ^6.0.0
+    background_color: "#FAFAFA"
+    theme_color: "#0A0A0A"
 
 # For information on the generic Dart part of this file, see the
 # following page: https://dart.dev/tools/pub/pubspec
