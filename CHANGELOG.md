@@ -4,6 +4,23 @@ All notable changes to this project are documented here. The format is based on
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and this project adheres
 to [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Changed
+
+- Updated direct dependencies: `archive` 4.7.1, `cupertino_icons` 2.0.0,
+  `file_picker` 11.0.3, `pdfx` 2.11.1 and `web` 1.1.2.
+- CI now runs on pushes to every branch as well as pull requests, cancels
+  superseded runs, uses per-job timeouts, runs the web build through
+  `scripts/build.sh` (the same command as Cloudflare Pages), and smoke-tests
+  the Cloudflare Pages Functions alongside the Node proxy.
+
+### Fixed
+
+- Cloudflare Pages deploys now handle `POST /share-target` with a `303`
+  redirect when the PWA service worker is not yet controlling the page, and
+  serve reproducible security/cache headers from `web/_headers`.
+
 ## [1.3.0] - 2026-12-18
 
 ### Fixed

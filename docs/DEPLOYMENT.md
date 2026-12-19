@@ -88,6 +88,13 @@ bundle still shows the previous CORS error.
 - strips upstream `set-cookie` and hop-by-hop headers;
 - returns `Cache-Control: no-store`.
 
+`functions/share-target.js` mirrors the Node server's PWA share-target
+fallback: a `POST /share-target` that reaches the network before the service
+worker is active is redirected (`303`) back to the app instead of hitting
+Cloudflare's static-asset `405`. `web/_headers` (copied into `build/web` by
+`flutter build web`) applies the same security response headers as the Node
+server and disables caching for the shell files.
+
 ---
 
 ## 2. Docker (self-contained web + proxy)
