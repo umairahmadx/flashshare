@@ -356,13 +356,15 @@ hardening, upload modes and multipart cleanup, share handling, history
 persistence, filtering/sorting/expiry rules, logging, widget navigation, and a
 static check that colour literals stay in `lib/ui/theme.dart`.
 
-CI (`.github/workflows/ci.yml`) runs on pushes to `master`, pull requests and
-manual dispatch:
+CI (`.github/workflows/ci.yml`) runs on pushes to all branches, pull requests
+and manual dispatch. Its three jobs plus the Cloudflare Pages preview check are
+required for merging into `master`:
 
 1. **Analyze & test** — `flutter analyze --no-fatal-infos` and `flutter test`.
-2. **Build web + proxy smoke test** — builds `build/web`, serves it with
-   `server/server.mjs`, verifies the page, manifest and `/api` preflight, and
-   uploads the web artifact.
+2. **Build web + proxy smoke test** — type-checks the Node proxy, runs the
+   Cloudflare Pages Function tests, builds `build/web` via `scripts/build.sh`,
+   serves it with `server/server.mjs`, verifies the page, manifest, `_headers`,
+   `/api` preflight and `/share-target` fallback, and uploads the web artifact.
 3. **Build Android APKs** — builds split release APKs and uploads artifacts.
 
 Tag pushes (`v*.*.*`) trigger `.github/workflows/android-apk.yml`, which builds
