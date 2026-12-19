@@ -15,10 +15,39 @@
 <p align="center">
   <a href="https://github.com/umairahmadx/flashshare/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/umairahmadx/flashshare/actions/workflows/ci.yml/badge.svg?branch=master"></a>
   <a href="LICENSE"><img alt="License: MIT" src="https://img.shields.io/badge/license-MIT-black.svg"></a>
+  <a href="SECURITY.md"><img alt="Security policy" src="https://img.shields.io/badge/security-policy-black.svg"></a>
+  <a href="CODE_OF_CONDUCT.md"><img alt="Contributor Covenant" src="https://img.shields.io/badge/contributor%20covenant-2.1-black.svg"></a>
   <img alt="Flutter" src="https://img.shields.io/badge/Flutter-3.50%2B-02569B?logo=flutter&logoColor=white">
   <img alt="Platforms" src="https://img.shields.io/badge/platforms-Android%20%7C%20Web-black">
-  <img alt="Version" src="https://img.shields.io/badge/version-1.3.0-black">
+  <img alt="PRs welcome" src="https://img.shields.io/badge/PRs-welcome-black.svg">
 </p>
+
+---
+
+## Table of Contents
+
+- [Overview](#overview)
+- [Features](#features)
+- [Architecture](#architecture)
+- [Requirements](#requirements)
+- [Getting Started](#getting-started)
+- [Deployment](#deployment)
+  - [Cloudflare Pages (important)](#cloudflare-pages-important)
+  - [Docker](#docker)
+  - [Self-hosted Node proxy / reverse proxy](#self-hosted-node-proxy--reverse-proxy)
+  - [Subpath / custom API URL](#subpath--custom-api-url)
+- [Configuration](#configuration)
+- [Web Share Target (PWA)](#web-share-target-pwa)
+- [Security & Privacy](#security--privacy)
+- [Testing & CI](#testing--ci)
+- [Troubleshooting](#troubleshooting)
+- [Project Structure](#project-structure)
+- [Dependencies](#dependencies)
+- [Roadmap](#roadmap)
+- [Documentation](#documentation)
+- [Contributing](#contributing)
+- [Support](#support)
+- [License](#license)
 
 ---
 
@@ -26,16 +55,16 @@
 
 Flash Share is a cross-platform Flutter client for anonymous, temporary file
 sharing backed by the [storage.to](https://storage.to) API. There are no
-accounts, sign-ups, cookies, or tracking. Files are uploaded straight to
-storage.to, and Flash Share keeps only the return link and ownership token
-locally so you can copy, share, QR-scan, edit options, or delete the share
-later.
+accounts, sign-ups, cookies, analytics or tracking. Files upload directly to
+storage.to through presigned Cloudflare R2 URLs, and Flash Share stores only the
+return link and ownership token locally so you can copy, share, QR-scan, edit
+options, or delete the share later.
 
 - **Platforms:** Android and Web (PWA). iOS and desktop are not wired up.
 - **Backend:** [storage.to](https://storage.to) REST API.
-- **Web architecture:** Flutter web build + a tiny zero-dependency Node.js
-  reverse proxy (required because storage.to does not send CORS headers).
-- **License:** MIT.
+- **Web architecture:** Flutter web build + a same-origin `/api` reverse proxy
+  (bundled Node.js server or Cloudflare Pages Function).
+- **License:** [MIT](LICENSE).
 
 ## Features
 
@@ -52,162 +81,6 @@ later.
 | **Background uploads** | Android foreground service keeps uploads alive when minimized (best-effort). |
 | **Theming** | Material 3 monochrome identity, system/light/dark modes, single colour source of truth. |
 | **Crash resilience** | Global error handling records framework/async errors, shows a friendly fallback screen on startup failure, and never silently dies. |
-
-## Why the web build needs the proxy
-
-`storage.to`'s API (`https://storage.to/api`) does **not** send
-`Access-Control-Allow-Origin` headers. Browsers block cross-origin requests
-before they are sent, so a purely static Flutter web build cannot call the API.
-
-Flash Share solves this with a small same-origin reverse proxy:
-
-```text
-Browser (Flutter web) ──► /api/* ──► Node proxy ──► https://storage.to/api
-Browser (Flutter web) ──► presigned R2 URL (direct PUT, R2 allows CORS)
-```
-
-The app defaults to `/api` on web and `https://storage.to/api` on Android. You
-can override it at build time with `--dart-define=API_BASE_URL=...`.
-
-The proxy in `server/server.mjs`:
-
-- has **zero npm dependencies** (Node 18+ built-ins only) and also serves `build/web`;
-- forwards only to the fixed upstream API (never an open proxy);
-- allowlists request headers (`Content-Type`, `Authorization`, `X-Visitor-Token`)
-  and strips upstream `Set-Cookie`/hop-by-hop headers;
-- caps proxied request bodies (16 MiB by default);
-- adds basic security headers and CORS headers for local Flutter dev.
-
-## Quick start
-
-### Prerequisites
-
-- [Flutter](https://docs.flutter.dev/get-started/install) stable (Dart SDK `^3.10.7`).
-- For Android: Android SDK + device/emulator.
-- For Web: Node.js 18+ (for the bundled proxy) and any modern browser.
-- Optional: Docker (for the web+proxy image).
-
-### Run on Android
-
-```bash
-flutter pub get
-flutter run
-```
-
-### Run the web version
-
-**Option A — build and serve through the bundled proxy (recommended):**
-
-```bash
-./scripts/build.sh       # builds build/web (pass --base-href for subpaths)
-node server/server.mjs   # serves build/web + proxies /api on http://localhost:8787
-```
-
-Open <http://localhost:8787>.
-
-**Option B — Docker:**
-
-```bash
-docker build -t flashshare .
-docker run --rm -p 8080:8080 flashshare
-```
-
-Open <http://localhost:8080>.
-
-**Option C — Flutter dev server with the proxy running:**
-
-```bash
-# Terminal 1: start the API proxy (static serving is fine to ignore in dev)
-node server/server.mjs
-
-# Terminal 2:
-flutter run -d chrome --dart-define=API_BASE_URL=http://localhost:8787/api
-```
-
-> **Deploying the web build:** deploy the Docker image (or run `server/server.mjs`
-> behind any HTTPS reverse proxy) rather than uploading `build/web` to a static
-> host alone — static hosting cannot proxy `/api`. For a subpath such as
-> `/flashshare/`, build with `./scripts/build.sh --base-href /flashshare/` and set
-> `--dart-define=API_BASE_URL=/flashshare/api` if your proxy is also under that
-> prefix.
-
-### Cloudflare Pages
-
-The repository includes a Pages Function at `functions/api/[[path]].js` that
-proxies `/api/*` to `https://storage.to/api/*` server-side, so the browser only
-ever talks to your own origin.
-
-- **Build command:** `./scripts/build.sh` (or `flutter build web --release --no-wasm-dry-run` if Flutter is already installed)
-- **Build output directory:** `build/web`
-- **Functions directory:** `functions/` (auto-detected from the repo root)
-
-Or deploy from a machine with Flutter and Wrangler:
-
-```bash
-./scripts/build.sh
-npx wrangler pages deploy build/web --project-name flashshare-2sm
-```
-
-Make sure the deployed bundle is from the latest commit: older builds called
-`https://storage.to/api` directly and fail with a CORS error in the browser.
-Never deploy `build/web` to a static host without the proxy/Function.
-
-### Build Android release APKs
-
-```bash
-flutter build apk --release --split-per-abi
-```
-
-To sign a production release, create `android/key.properties` (git-ignored):
-
-```properties
-storeFile=../upload-keystore.jks
-storePassword=...
-keyAlias=upload
-keyPassword=...
-```
-
-Without that file the build falls back to the debug key for local/CI builds —
-do not distribute debug-signed APKs.
-
-## Web Share Target (PWA)
-
-`web/manifest.json` registers a `POST /share-target` share target.
-`web/share_target_sw.js` receives the multipart upload, stores the **actual file
-bytes** in the Cache API, notifies any open tab over `BroadcastChannel`, and
-redirects to the app. On cold start, the app drains the same Cache API queue in
-`web/index.html` (`window.flashShareWeb`). Sharing from another installed PWA or
-the OS share sheet therefore works end-to-end (requires HTTPS or localhost).
-
-## Security & privacy
-
-- **No accounts, no analytics, no third-party requests** other than
-  `storage.to` and its presigned Cloudflare R2 upload URLs.
-- **Transport:** HTTPS only on the API and R2; Android explicitly disables
-  cleartext traffic (`android:usesCleartextTraffic="false"`).
-- **Tokens:** the anonymous visitor token uses `Random.secure()` (192-bit).
-  Owner tokens are returned per upload and sent only in the
-  `Authorization: Owner <token>` header for owner-only operations.
-- **No secrets in logs:** the Dio interceptor never logs headers, strips query
-  strings from presigned URLs, and redacts credential-like body keys
-  (`token`, `password`, `secret`, `key`, `authorization`, `cookie`).
-- **Passwords:** sent once to the owner-only password endpoint over HTTPS; only
-  the boolean `locked` flag is persisted locally. The password itself is never
-  stored by the app.
-- **Input hardening:** IDs are path-segment encoded, `kind` is validated, and
-  header values reject CR/LF injection. Corrupted preferences and malformed
-  server payloads fail gracefully.
-- **Android:** `allowBackup="false"` and `fullBackupContent="false"` prevent
-  cloud backup extraction of local history/owner tokens.
-- **Proxy:** fixed upstream, header allowlist, body-size limit, no cookie
-  forwarding, and defensive static-file path resolution.
-- **Local storage caveat:** history (including owner tokens) lives in
-  `SharedPreferences` — browser `localStorage` on web. It is not encrypted at
-  rest; anyone with access to the browser profile/device can read it. Clearing
-  site data loses the ability to delete those shares from this device.
-
-Found a vulnerability? Please follow [SECURITY.md](SECURITY.md) instead of
-opening a public issue with exploit details.
 
 ## Architecture
 
@@ -241,20 +114,275 @@ UploadEngine.enqueue(files, mode, options)
   UI renders active uploads + history (copy, share, QR, options, delete)
 ```
 
-On web, every `/api/*` request from `StorageClient` goes through the same-origin
-Node proxy; file bytes still upload directly to presigned R2 URLs.
+### Web proxy requirement
 
-### Key design decisions
+`storage.to`’s API does **not** send `Access-Control-Allow-Origin` headers, so
+browsers block direct cross-origin calls from a web page. Flash Share therefore
+calls a same-origin `/api/*` endpoint on the web:
 
-- **Ownership without accounts:** each upload carries its own owner token.
-- **Platform-neutral files:** `AppFile` / `BytesFile` and conditional imports
-  keep `dart:io` out of the web bundle.
-- **Web-safe plugins:** background service code and web share handling are
-  isolated behind conditional imports; web never touches Android-only plugins.
-- **Testable core:** filters, expiry, contracts, upload state machine, log store
-  and share handling are covered by `flutter test`.
+```text
+Browser (Flutter web) ──► /api/* (same origin) ──► proxy ──► https://storage.to/api
+Browser (Flutter web) ──► presigned R2 URL (direct PUT; R2 allows CORS)
+```
 
-## Project structure
+Two proxy implementations are included:
+
+1. `server/server.mjs` — zero-dependency Node.js static server + `/api` proxy
+   (local, Docker, or any Node host).
+2. `functions/api/[[path]].js` — Cloudflare Pages Function for Pages
+   deployments.
+
+**A static-only deployment cannot work** because there is no server-side proxy.
+See [Deployment](#deployment).
+
+## Requirements
+
+| Tool | Version | Needed for |
+|---|---|---|
+| [Flutter](https://docs.flutter.dev/get-started/install) | stable, Dart SDK `^3.10.7` | App, Android, web build |
+| Android SDK + JDK 17 | current stable | Android builds |
+| Node.js | 18+ | Bundled web server/proxy |
+| Docker | optional | Container web deployment |
+
+## Getting Started
+
+### Clone and install packages
+
+```bash
+git clone https://github.com/umairahmadx/flashshare.git
+cd flashshare
+flutter pub get
+```
+
+### Run on Android
+
+```bash
+flutter run
+```
+
+### Run the web version locally
+
+**Option A — build and serve through the bundled proxy (recommended):**
+
+```bash
+bash scripts/build.sh       # builds build/web; installs Flutter stable if missing
+node server/server.mjs      # serves build/web + proxies /api on http://localhost:8787
+```
+
+Open <http://localhost:8787>.
+
+**Option B — Flutter dev server with the API proxy running:**
+
+```bash
+# Terminal 1: start the proxy (static serving is unused in dev)
+PORT=8787 node server/server.mjs
+
+# Terminal 2:
+flutter run -d chrome --dart-define=API_BASE_URL=http://localhost:8787/api
+```
+
+**Option C — Docker:**
+
+```bash
+docker build -t flashshare .
+docker run --rm -p 8080:8080 flashshare
+```
+
+Open <http://localhost:8080>.
+
+## Deployment
+
+Full deployment, reverse-proxy, custom-domain, and troubleshooting notes live in
+[docs/DEPLOYMENT.md](docs/DEPLOYMENT.md).
+
+### Cloudflare Pages (important)
+
+The production site is deployed on Cloudflare Pages. **Use the repository build
+script, not a bare `flutter build web` command**:
+
+| Setting | Value |
+|---|---|
+| Root directory | repository root (`/`) — **required** so `functions/` is found |
+| Build command | `bash scripts/build.sh` |
+| Build output directory | `build/web` |
+| Functions directory | `functions/` (detected automatically from repo root) |
+
+Why this matters:
+
+- Cloudflare Pages build images do **not** include Flutter. `scripts/build.sh`
+  installs Flutter stable into `$HOME/flutter` (or `$FLUTTER_HOME`) if `flutter`
+  is not on `PATH`, runs `flutter pub get`, and builds `build/web`.
+  A custom build command like `flutter build web` fails with
+  `flutter is not on PATH` — keep `bash scripts/build.sh`.
+- The root-level `functions/api/[[path]].js` Pages Function must be deployed.
+  It proxies `/api/*` to `https://storage.to/api/*` server-side, which removes
+  the browser CORS problem. Direct static uploads of `build/web` alone skip
+  Functions and will fail with a CORS error.
+- The deployed web bundle must point at `/api` (the default on web since
+  v1.3.0). Builds from before v1.3.0 called `https://storage.to/api` directly
+  and will show a CORS error even if the Function exists.
+- Cloudflare Pages runs the build automatically on push to `master`. If a build
+  fails, open the Pages build log and check the items in
+  [Troubleshooting](#troubleshooting).
+
+Manual deployment with Wrangler (from the repository root so `functions/` is
+included):
+
+```bash
+bash scripts/build.sh
+npx wrangler pages deploy build/web --project-name flashshare-2sm
+```
+
+Verify a deployment:
+
+```bash
+# 1. New index (contains the web share bridge helper)
+curl -sS https://flashshare-2sm.pages.dev/ | grep -q flashShareWeb && echo "new build ok"
+
+# 2. The same-origin API proxy must return JSON, not HTML
+curl -sS https://flashshare-2sm.pages.dev/api/bandwidth/status \
+  -H 'X-Visitor-Token: test'
+# expected: {"success":true,...}
+```
+
+After a redeploy, hard-refresh the browser (or clear site data) if the old
+cached bundle is still shown.
+
+### Docker
+
+```bash
+docker build -t flashshare .
+docker run --rm -p 8080:8080 flashshare
+```
+
+The image builds `build/web` in a Flutter stage and runs it with the Node proxy
+(`server/server.mjs`) on port `8080`. Supported environment variables:
+
+| Variable | Default | Purpose |
+|---|---|---|
+| `PORT` | `8080` | HTTP listen port |
+| `WEB_ROOT` | `/app/build/web` | Static files directory |
+| `UPSTREAM_API` | `https://storage.to/api` | Upstream API base |
+| `MAX_API_BODY` | `16777216` (16 MiB) | Max proxied request body |
+
+### Self-hosted Node proxy / reverse proxy
+
+```bash
+bash scripts/build.sh
+PORT=8787 node server/server.mjs
+```
+
+Put HTTPS in front of it with Caddy/Nginx/Cloudflare. For Nginx, proxy both
+static files and `/api` to the Node server (or serve `build/web` directly and
+proxy only `/api` to `server/server.mjs`). The web app uses relative `/api` by
+default, so no extra configuration is needed at the root domain.
+
+### Subpath / custom API URL
+
+If the site is mounted under a subpath (for example `/flashshare/`):
+
+```bash
+bash scripts/build.sh --base-href /flashshare/ --dart-define=API_BASE_URL=/flashshare/api
+```
+
+If you host the API proxy on a different origin, pass its URL at build time:
+
+```bash
+flutter build web --release \
+  --dart-define=API_BASE_URL=https://api.example.com/api
+```
+
+## Configuration
+
+| Setting | Where | Default | Notes |
+|---|---|---|---|
+| `API_BASE_URL` | `--dart-define=API_BASE_URL=...` | web: `/api`; native: `https://storage.to/api` | Must be a same-origin or CORS-enabled proxy on web. |
+| `PORT` | Node server env | `8787` | Local Node proxy port. Docker defaults to `8080`. |
+| `WEB_ROOT` | Node server env | `../build/web` | Static build directory. |
+| `UPSTREAM_API` | Node server env | `https://storage.to/api` | Fixed upstream API; not an open proxy. |
+| `MAX_API_BODY` | Node server env | `16 MiB` | Proxy body-size limit. |
+| Release signing | `android/key.properties` (git-ignored) | debug key fallback | `storeFile`, `storePassword`, `keyAlias`, `keyPassword`. Do not ship debug-signed APKs. |
+
+## Web Share Target (PWA)
+
+`web/manifest.json` registers a `POST /share-target` share target.
+`web/share_target_sw.js` receives the multipart upload, stores the **actual file
+bytes** in the Cache API, notifies any open tab over `BroadcastChannel`, and
+redirects to the app. On cold start, the app drains the same Cache API queue in
+`web/index.html` (`window.flashShareWeb`). Requires HTTPS or localhost and a
+service-worker-capable browser.
+
+## Security & Privacy
+
+- **No accounts, no analytics, no third-party requests** other than
+  `storage.to` and its presigned Cloudflare R2 upload URLs.
+- **Transport:** HTTPS only on the API and R2; Android explicitly disables
+  cleartext traffic (`android:usesCleartextTraffic="false"`).
+- **Tokens:** the anonymous visitor token uses `Random.secure()` (192-bit).
+  Owner tokens are returned per upload and sent only in the
+  `Authorization: Owner <token>` header for owner-only operations.
+- **No secrets in logs:** the Dio interceptor never logs headers, strips query
+  strings from presigned URLs, and redacts credential-like body keys
+  (`token`, `password`, `secret`, `key`, `authorization`, `cookie`).
+- **Passwords:** sent once to the owner-only password endpoint over HTTPS; only
+  the boolean `locked` flag is persisted locally. The password itself is never
+  stored by the app.
+- **Input hardening:** IDs are path-segment encoded, `kind` is validated, and
+  header values reject CR/LF injection. Corrupted preferences and malformed
+  server payloads fail gracefully.
+- **Android:** `allowBackup="false"` and `fullBackupContent="false"` prevent
+  cloud backup extraction of local history/owner tokens.
+- **Proxy:** fixed upstream, header allowlist, body-size limit, no cookie
+  forwarding, and defensive static-file path resolution. Both Node and
+  Cloudflare proxies restrict forwarding to the fixed storage.to API.
+- **Local storage caveat:** history (including owner tokens) lives in
+  `SharedPreferences` — browser `localStorage` on web. It is not encrypted at
+  rest; anyone with access to the browser profile/device can read it. Clearing
+  site data loses the ability to delete those shares from this device.
+
+Found a vulnerability? Please follow [SECURITY.md](SECURITY.md) instead of
+opening a public issue with exploit details.
+
+## Testing & CI
+
+```bash
+flutter pub get
+flutter analyze --no-fatal-infos
+flutter test
+```
+
+The suite (77 tests) covers API contracts and error shapes, path/header
+hardening, upload modes and multipart cleanup, share handling, history
+persistence, filtering/sorting/expiry rules, logging, widget navigation, and a
+static check that colour literals stay in `lib/ui/theme.dart`.
+
+CI (`.github/workflows/ci.yml`) runs on pushes to `master`, pull requests and
+manual dispatch:
+
+1. **Analyze & test** — `flutter analyze --no-fatal-infos` and `flutter test`.
+2. **Build web + proxy smoke test** — builds `build/web`, serves it with
+   `server/server.mjs`, verifies the page, manifest and `/api` preflight, and
+   uploads the web artifact.
+3. **Build Android APKs** — builds split release APKs and uploads artifacts.
+
+Tag pushes (`v*.*.*`) trigger `.github/workflows/android-apk.yml`, which builds
+split APKs and publishes a GitHub Release.
+
+## Troubleshooting
+
+| Symptom | Cause | Fix |
+|---|---|---|
+| `Access to XMLHttpRequest at 'https://storage.to/api/...' has been blocked by CORS policy` | Old web bundle calling storage.to directly, or static deployment without proxy/Function | Redeploy latest `master`. Web must call same-origin `/api`; ensure `functions/api/[[path]].js` or `server/server.mjs` is deployed. Hard-refresh after deploy. |
+| `flutter is not on PATH` in Cloudflare Pages build | Cloudflare image has no Flutter; build command bypassed `scripts/build.sh` | Set Pages build command to `bash scripts/build.sh` (it installs Flutter stable automatically). |
+| Pages build succeeds but `/api/...` returns HTML | `functions/` directory not deployed (direct upload of `build/web` only, or wrong root directory) | Keep Pages root directory at repo root so `functions/` is detected, or deploy with Wrangler from repo root. |
+| Cloudflare Pages build log says `No functions dir at /functions found` | Deployment was from an older commit before `functions/` existed | Redeploy from latest `master`; verify repository root contains `functions/api/[[path]].js`. |
+| Browser still shows old UI / old CORS error after deploy | Cached old bundle/service worker | Hard refresh, clear site data, or reopen a private window; confirm `curl https://<site>/ \| grep flashShareWeb`. |
+| `/api` returns `403` or HTML challenge | Upstream bot protection / missing proxy User-Agent | Use the current proxies (`server/server.mjs` and `functions/api/[[path]].js` set `flashshare-web-proxy/1.0`). |
+| Service worker share target does nothing | Not a secure context (plain HTTP on a non-localhost host) or browser lacks service worker support | Serve over HTTPS or localhost. |
+| Android build fails on Gradle/plugin | Old Gradle/AGP plugin mismatch with current Flutter stable | Use the committed Gradle 9.5 / AGP 9.3.1 / Kotlin 2.4.20 setup and run `flutter pub get`; see CI logs. |
+| Clipboard copy fails on web | Insecure origin or denied clipboard permission | Use HTTPS/localhost; the app reports the failure via toast. |
+
+## Project Structure
 
 ```text
 lib/
@@ -284,10 +412,11 @@ functions/
   api/[[path]].js               Cloudflare Pages Function /api proxy
 web/                            PWA shell, manifest, icons, share-target SW
 android/                        Android app, manifest, Gradle config
-scripts/build.sh                Reproducible web build helper
+scripts/build.sh                Reproducible web build helper (bootstraps Flutter)
 test/                           Unit + widget tests (77 tests)
-docs/superpowers/               Historical design specs & plans
-.github/workflows/              CI and Android release workflows
+docs/                           Deployment, architecture, and design specs
+.github/                        CI workflows, issue templates, PR template
+Dockerfile                      Multi-stage web + proxy image
 ```
 
 ## Dependencies
@@ -311,42 +440,43 @@ docs/superpowers/               Historical design specs & plans
 | `web` | Browser interop types. |
 | `cupertino_icons` | Cupertino icon font. |
 
-## Testing
+## Roadmap
 
-```bash
-flutter test
-flutter analyze --no-fatal-infos
-```
+- [ ] Optional per-upload concurrency control.
+- [ ] Streamed zip creation for very large batches.
+- [ ] More granular quota/usage dashboard.
+- [ ] Optional custom-domain/reverse-proxy templates for more hosts.
+- [ ] Accessibility and localization polish.
 
-The suite (77 tests) covers API contracts and error shapes, path/header
-hardening, upload modes and multipart cleanup, share handling, history
-persistence, filtering/sorting/expiry rules, logging, widget navigation, and a
-static check that colour literals stay in `lib/ui/theme.dart`.
+Have an idea? Open an issue with the feature request template.
 
-CI (`.github/workflows/ci.yml`) runs analysis, tests, a web release build with a
-proxy smoke test, and Android split-APK compilation. Tag releases
-(`v*.*.*`) publish APKs via `.github/workflows/android-apk.yml`.
+## Documentation
 
-## Known limitations
-
-- **Web needs the bundled proxy** (or your own same-origin `/api` reverse proxy)
-  because storage.to does not provide CORS headers.
-- **Web Share Target** requires a secure context (HTTPS or localhost) and a
-  service-worker-capable browser.
-- **No `429` auto-retry/backoff** — rate limits surface as a retryable error.
-- **Zip is built in memory**, as are picked web files; very large batches are
-  bounded by browser/device RAM.
-- **Sequential uploads** with no concurrency limit.
-- **Local tokens are not OS-keychain encrypted** (web has no equivalent);
-  treat the browser profile/device as trusted.
-- **Android release falls back to debug signing** if no `android/key.properties`
-  is provided.
+- [Deployment guide](docs/DEPLOYMENT.md) — Cloudflare Pages, Docker, Node proxy,
+  subpath builds, verification and troubleshooting.
+- [Architecture notes](docs/ARCHITECTURE.md) — components, data flow and design
+  decisions.
+- [Security policy](SECURITY.md)
+- [Contributing guide](CONTRIBUTING.md)
+- [Code of Conduct](CODE_OF_CONDUCT.md)
+- [Changelog](CHANGELOG.md)
 
 ## Contributing
 
 Contributions are welcome! Please read [CONTRIBUTING.md](CONTRIBUTING.md) and
-[CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md). For security reports, use
-[SECURITY.md](SECURITY.md).
+[CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md) before opening a pull request. Good
+first issues are labelled
+[`good first issue`](https://github.com/umairahmadx/flashshare/labels/good%20first%20issue).
+For security reports, use [SECURITY.md](SECURITY.md).
+
+## Support
+
+- Use [GitHub Issues](https://github.com/umairahmadx/flashshare/issues) for bug
+  reports and feature requests (templates provided).
+- Use [GitHub Discussions](https://github.com/umairahmadx/flashshare/discussions)
+  for questions and ideas, or read [SUPPORT.md](SUPPORT.md).
+- Report security vulnerabilities privately via
+  [GitHub Security Advisories](https://github.com/umairahmadx/flashshare/security/advisories/new).
 
 ## License
 
