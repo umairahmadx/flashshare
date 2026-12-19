@@ -6,6 +6,7 @@ import 'package:share_plus/share_plus.dart';
 import 'package:flashshare/files/app_file.dart';
 import 'package:flashshare/logs/log_store.dart';
 import 'package:flashshare/models.dart';
+import 'package:flashshare/platform/desktop_integration.dart';
 import 'package:flashshare/share/share_handler.dart';
 import 'package:flashshare/storage/history_store.dart';
 import 'package:flashshare/ui/brand_logo.dart';
@@ -33,6 +34,7 @@ class HomePage extends StatefulWidget {
   final UploadEngine engine;
   final LogStore logs;
   final void Function(ThemeMode mode) onThemeMode;
+  final List<String> initialUploadPaths;
   const HomePage({
     super.key,
     required this.store,
@@ -40,6 +42,7 @@ class HomePage extends StatefulWidget {
     required this.engine,
     required this.logs,
     required this.onThemeMode,
+    this.initialUploadPaths = const [],
   });
 
   @override
@@ -56,6 +59,7 @@ class _HomePageState extends State<HomePage> {
   List<HistoryEntry> _historyEntries = [];
   late final ShareHandler _share;
   StreamSubscription<UploadProgress>? _progressSub;
+  Future<void> _autoQueue = Future.value();
 
   @override
   void initState() {
@@ -67,9 +71,13 @@ class _HomePageState extends State<HomePage> {
         'Incoming share of ${files.length} file(s) from another app',
         source: 'share',
       );
-      _receive(files);
+      _queueAppFiles(files);
     });
     _share.init();
+    setDesktopUploadHandler(_queueUploadPaths);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _bootstrapPlatformUploads();
+    });
     AppLog.debug(
       'Shell ready with ${_historyEntries.length} history entries',
       source: 'ui.shell',
@@ -78,9 +86,79 @@ class _HomePageState extends State<HomePage> {
 
   @override
   void dispose() {
+    setDesktopUploadHandler(null);
     _progressSub?.cancel();
     _share.dispose();
     super.dispose();
+  }
+
+  Future<void> _bootstrapPlatformUploads() async {
+    final paths = <String>[...widget.initialUploadPaths];
+    try {
+      paths.addAll(await takeDesktopPendingUploads());
+    } catch (e) {
+      AppLog.warning('Desktop pending uploads failed: $e', source: 'desktop');
+    }
+    if (paths.isNotEmpty) _queueUploadPaths(paths);
+  }
+
+  void _queueUploadPaths(List<String> paths) {
+    final files = <AppFile>[];
+    for (final path in paths) {
+      if (fileExists(path)) files.add(fileFromPath(path));
+    }
+    if (files.length != paths.length) {
+      AppLog.warning(
+        '${paths.length - files.length} desktop upload path(s) were missing and skipped',
+        source: 'desktop',
+      );
+    }
+    _queueAppFiles(files);
+  }
+
+  void _queueAppFiles(List<AppFile> files) {
+    if (files.isEmpty) return;
+    _autoQueue = _autoQueue.then((_) => _autoUpload(files));
+  }
+
+  /// Uploads files handed over by the OS (share sheet / context menu) without
+  /// asking for options, then copies the resulting link(s) to the clipboard.
+  Future<void> _autoUpload(List<AppFile> files) async {
+    if (!mounted) return;
+    setState(() => _tab = _send);
+    AppLog.info(
+      'Auto-uploading ${files.length} file(s) from OS integration',
+      source: 'upload',
+    );
+    try {
+      await startUploadService();
+      final before = widget.store.getAll().map((e) => e.id).toSet();
+      await widget.engine.enqueue(
+        files,
+        UploadMode.separate,
+        options: const ShareOptions(),
+      );
+      if (!mounted) return;
+      final all = widget.store.getAll();
+      final added = all.where((e) => !before.contains(e.id)).toList();
+      setState(() => _historyEntries = all);
+      if (added.isEmpty) {
+        showToast(context, 'Upload failed — check the Event log');
+        return;
+      }
+      final links = added.map((e) => e.url).toList();
+      final ok = await copyTextToClipboard(
+        context,
+        links.join('\n'),
+        successMessage: links.length == 1
+            ? 'Uploaded — link copied'
+            : 'Uploaded ${links.length} files — links copied',
+      );
+      if (!ok && mounted) showToast(context, 'Uploaded: ${links.first}');
+    } catch (e, st) {
+      AppLog.error('Auto-upload failed: $e', stack: st, source: 'upload');
+      if (mounted) showToast(context, 'Upload failed: $e');
+    }
   }
 
   /// Every upload state change is mirrored to the log — this is the trail you

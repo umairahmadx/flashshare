@@ -8,7 +8,7 @@
 <h1 align="center">Flash Share</h1>
 
 <p align="center">
-  No-login temporary file sharing for Android and the web.<br>
+  No-login temporary file sharing for Android, iOS, the web and desktop.<br>
   Pick files, get a link and a QR code, then set a password, expiry or download limit.
 </p>
 
@@ -18,7 +18,7 @@
   <a href="SECURITY.md"><img alt="Security policy" src="https://img.shields.io/badge/security-policy-black.svg"></a>
   <a href="CODE_OF_CONDUCT.md"><img alt="Contributor Covenant" src="https://img.shields.io/badge/contributor%20covenant-2.1-black.svg"></a>
   <img alt="Flutter" src="https://img.shields.io/badge/Flutter-3.50%2B-02569B?logo=flutter&logoColor=white">
-  <img alt="Platforms" src="https://img.shields.io/badge/platforms-Android%20%7C%20Web-black">
+  <img alt="Platforms" src="https://img.shields.io/badge/platforms-Android%20%7C%20iOS%20%7C%20Web%20%7C%20Windows%20%7C%20macOS%20%7C%20Linux-black">
   <img alt="PRs welcome" src="https://img.shields.io/badge/PRs-welcome-black.svg">
 </p>
 
@@ -41,6 +41,12 @@
   - [Self-hosted Node proxy / reverse proxy](#self-hosted-node-proxy--reverse-proxy)
   - [Subpath / custom API URL](#subpath--custom-api-url)
 - [Configuration](#configuration)
+- [Native OS Integrations](#native-os-integrations)
+  - [Android and iOS share sheet](#android-and-ios-share-sheet)
+  - [Windows Explorer](#windows-explorer)
+  - [Linux file managers](#linux-file-managers)
+  - [macOS Finder](#macos-finder)
+  - [Command line](#command-line)
 - [Web Share Target (PWA)](#web-share-target-pwa)
 - [Security & Privacy](#security--privacy)
 - [Testing & CI](#testing--ci)
@@ -64,7 +70,9 @@ storage.to through presigned Cloudflare R2 URLs, and Flash Share stores only the
 return link and ownership token locally so you can copy, share, QR-scan, edit
 options, or delete the share later.
 
-- **Platforms:** Android and Web (PWA). iOS and desktop are not wired up.
+- **Platforms:** Android, iOS, Web (PWA), Windows, macOS and Linux.
+- **OS integrations:** share-into-app on Android and iOS, and an **Upload to
+  Flash Share** right-click action on Windows, Linux and macOS.
 - **Backend:** [storage.to](https://storage.to) REST API.
 - **Web architecture:** Flutter web build + a same-origin `/api` reverse proxy
   (bundled Node.js server or Cloudflare Pages Function).
@@ -81,7 +89,8 @@ options, or delete the share later.
 | **Links & QR** | One-tap copy, native share sheet (with clipboard fallback), and a scannable QR dialog. |
 | **Secure-by-default client** | Owner/visitor credentials are redacted from logs, path IDs are encoded, header injection is rejected, Android backup and cleartext traffic are disabled. |
 | **In-app diagnostics** | Persistent, capped event log with levels, stack traces, filters, copy and clear — reachable from every tab. |
-| **Share-into-app** | Android share sheet (`SEND` / `SEND_MULTIPLE`) and Web Share Target (PWA service worker forwarding real file bytes via Cache API). |
+| **Share-into-app** | Android and iOS share sheet (`receive_sharing_intent`; iOS via the bundled Share Extension), and Web Share Target (PWA service worker forwarding real file bytes via Cache API). Shared files upload automatically and the links are copied to the clipboard. |
+| **Right-click upload** | Windows Explorer, Linux file managers (Nautilus, Nemo, Caja, Dolphin) and macOS Finder Services show an **Upload to Flash Share** action that uploads the selected file(s) and copies the link. |
 | **Background uploads** | Android foreground service keeps uploads alive when minimized (best-effort). |
 | **Theming** | Material 3 monochrome identity, system/light/dark modes, single colour source of truth. |
 | **Crash resilience** | Global error handling records framework/async errors, shows a friendly fallback screen on startup failure, and never silently dies. |
@@ -144,8 +153,11 @@ See [Deployment](#deployment).
 
 | Tool | Version | Needed for |
 |---|---|---|
-| [Flutter](https://docs.flutter.dev/get-started/install) | stable, Dart SDK `^3.10.7` | App, Android, web build |
+| [Flutter](https://docs.flutter.dev/get-started/install) | stable, Dart SDK `^3.10.7` | App, Android, iOS, web and desktop builds |
 | Android SDK + JDK 17 | current stable | Android builds |
+| Xcode 15+ (iOS 16+, macOS 13+) | on macOS | iOS and macOS builds |
+| Visual Studio 2022 (Desktop C++ workload) | on Windows | Windows builds |
+| Linux build tools | `clang cmake ninja-build pkg-config libgtk-3-dev liblzma-dev libavformat-dev libavcodec-dev libavutil-dev libswscale-dev libjpeg-dev` | Linux builds |
 | Node.js | 18+ | Bundled web server/proxy |
 | Docker | optional | Container web deployment |
 
@@ -159,10 +171,41 @@ cd flashshare
 flutter pub get
 ```
 
-### Run on Android
+### Run on Android or iOS
 
 ```bash
 flutter run
+```
+
+iOS and macOS builds use Swift Package Manager:
+
+```bash
+flutter config --enable-swift-package-manager
+flutter pub get
+flutter run -d <device>
+```
+
+### Run on desktop
+
+```bash
+# Linux (requires GTK 3 and FFmpeg/JPEG dev packages listed above)
+flutter run -d linux
+
+# Windows
+flutter run -d windows
+
+# macOS
+flutter config --enable-swift-package-manager
+flutter run -d macos
+```
+
+Release builds:
+
+```bash
+flutter build linux --release
+flutter build windows --release
+flutter build macos --release
+flutter build ios --release --no-codesign
 ```
 
 ### Run the web version locally
@@ -308,6 +351,61 @@ flutter build web --release --pwa-strategy=none \
 | `MAX_API_BODY` | Node server env | `16 MiB` | Proxy body-size limit. |
 | Release signing | `android/key.properties` (git-ignored) | debug key fallback | `storeFile`, `storePassword`, `keyAlias`, `keyPassword`. Do not ship debug-signed APKs. |
 
+## Native OS Integrations
+
+On native platforms, files handed to Flash Share are uploaded automatically
+using separate-file uploads and the resulting links are copied to the clipboard
+and saved to History. Any shared or selected files that fail to upload are
+reported in a toast and the in-app log.
+
+### Android and iOS share sheet
+
+- **Android:** share one or more files from any app to Flash Share (`SEND` /
+  `SEND_MULTIPLE`).
+- **iOS:** Flash Share bundles a Share Extension (`ios/ShareExtension`) in the
+  `group.com.flashshare.flashshare` App Group. Share files, photos, videos,
+  links or text from the system share sheet; the extension hands them to the
+  app, closes immediately, and the upload starts automatically.
+
+### Windows Explorer
+
+On first launch, Flash Share adds a per-user Explorer context-menu entry:
+
+- `HKCU\Software\Classes\*\shell\FlashShare` → **Upload to Flash Share**
+- Command: `<install-dir>\flashshare.exe --upload "%1"`
+
+Right-click any file in Explorer and choose **Upload to Flash Share**.
+
+### Linux file managers
+
+On first launch, Flash Share installs:
+
+- Scripts for Nautilus, Nemo and Caja in
+  `~/.local/share/{nautilus,nemo,caja}/scripts/Upload to Flash Share`
+  (available from the file manager's **Scripts** submenu).
+- A Dolphin/KDE service menu at
+  `~/.local/share/kio/servicemenus/upload-to-flash-share.desktop`
+  (available under **Actions**).
+
+Right-click one or more files and choose **Upload to Flash Share**.
+
+### macOS Finder
+
+Flash Share declares a Finder Service (`NSServices`) named
+**Upload to Flash Share**. Launch the app once so macOS registers it, then
+right-click a file in Finder and pick **Services → Upload to Flash Share** (or
+use **Finder → Services**). The app comes to the front and uploads automatically.
+
+### Command line
+
+All desktop builds accept file paths on the command line:
+
+```bash
+flashshare --upload /path/to/file1 /path/to/file2
+# or
+flashshare --upload=/path/to/file
+```
+
 ## Web Share Target (PWA)
 
 `web/manifest.json` registers a `POST /share-target` share target.
@@ -357,15 +455,15 @@ flutter test
 node --no-warnings --test test/cloudflare_functions.test.mjs
 ```
 
-The Dart suite (84 tests) covers responsive web/desktop layouts, API contracts and error shapes, path/header
-hardening, upload modes and multipart cleanup, share handling, history
-persistence, filtering/sorting/expiry rules, logging, widget navigation, and a
-static check that colour literals stay in `lib/ui/theme.dart`. The 6 Node tests
-cover the Cloudflare Pages Functions (API proxy routing, header allowlist, body
-limit, and share-target fallback).
+The Dart suite (86 tests) covers responsive web/desktop layouts, API contracts and error shapes, path/header
+hardening, upload modes and multipart cleanup, share handling, command-line
+upload argument parsing, history persistence, filtering/sorting/expiry rules,
+logging, widget navigation, and a static check that colour literals stay in
+`lib/ui/theme.dart`. The 6 Node tests cover the Cloudflare Pages Functions
+(API proxy routing, header allowlist, body limit, and share-target fallback).
 
 CI (`.github/workflows/ci.yml`) runs on pushes to all branches, pull requests
-and manual dispatch. Its three jobs plus the Cloudflare Pages preview check are
+and manual dispatch. Its core jobs plus the Cloudflare Pages preview check are
 required for merging into `master`:
 
 1. **Analyze & test** — `flutter analyze --no-fatal-infos` and `flutter test`.
@@ -374,9 +472,19 @@ required for merging into `master`:
    serves it with `server/server.mjs`, verifies the page, manifest, `_headers`,
    `/api` preflight and `/share-target` fallback, and uploads the web artifact.
 3. **Build Android APKs** — builds split release APKs and uploads artifacts.
+4. **Build Linux bundle** — builds `build/linux/x64/release/bundle` and uploads
+   `flashshare-linux-x64.tar.gz`.
+5. **Build Windows bundle** — builds the Windows release and uploads
+   `flashshare-windows-x64.zip`.
+6. **Build macOS app** — builds `flashshare.app` with Swift Package Manager and
+   uploads `flashshare-macos.zip`.
+7. **Build iOS app** — builds an unsigned `Runner.app` with Swift Package
+   Manager, verifies `PlugIns/ShareExtension.appex` is embedded, and uploads
+   `flashshare-ios-unsigned.zip`.
 
-Tag pushes (`v*.*.*`) trigger `.github/workflows/android-apk.yml`, which builds
-split APKs and publishes a GitHub Release.
+Tag pushes (`v*.*.*`) trigger `.github/workflows/release.yml`, which builds
+Android APKs, the Linux tarball, the Windows zip and the macOS/iOS archives and
+publishes them all to a GitHub Release.
 
 ## Troubleshooting
 
@@ -391,6 +499,9 @@ split APKs and publishes a GitHub Release.
 | Service worker share target does nothing | Not a secure context (plain HTTP on a non-localhost host) or browser lacks service worker support | Serve over HTTPS or localhost. |
 | Android build fails on Gradle/plugin | Old Gradle/AGP plugin mismatch with current Flutter stable | Use the committed Gradle 9.5 / AGP 9.3.1 / Kotlin 2.4.20 setup and run `flutter pub get`; see CI logs. |
 | Clipboard copy fails on web | Insecure origin or denied clipboard permission | Use HTTPS/localhost; the app reports the failure via toast. |
+| Linux build fails with `Could NOT find JPEG` | Missing JPEG dev headers for `fc_native_video_thumbnail` | Install `libjpeg-dev` (along with the FFmpeg dev packages listed above). |
+| iOS build fails with minimum platform 16.0 / SPM missing package | Old deployment target or SPM not enabled | Run `flutter config --enable-swift-package-manager`; the project targets iOS 16.0 and macOS 13.0. |
+| “Upload to Flash Share” missing from Windows/Linux/macOS menu | Integration is installed on first app launch, or menu not refreshed | Launch Flash Share once, restart Explorer/Nautilus/Finder or re-login; on macOS check **Services** settings. |
 
 ## Project Structure
 
@@ -407,8 +518,10 @@ lib/
     native_file_io.dart         dart:io-backed AppFile (native)
     native_file_stub.dart       Web stub
   share/
-    share_handler.dart          Android share intent + web share bridge
+    share_handler.dart          Android/iOS share intent + web share bridge
     web_share_bridge*.dart      Cache API / BroadcastChannel bridge (conditional)
+  platform/
+    desktop_integration*.dart   Context-menu/Services install + --upload bridge
   storage/
     history_store.dart          Visitor token + local history
   upload/
@@ -423,6 +536,10 @@ functions/
   share-target.js               Cloudflare Pages share-target redirect fallback
 web/                            PWA shell, _headers, manifest, icons, share-target SW
 android/                        Android app, manifest, Gradle config
+ios/                            iOS app, SceneDelegate, ShareExtension target
+macos/                          macOS app, Finder Services bridge, entitlements
+windows/                        Windows runner (Explorer context menu via registry)
+linux/                          Linux runner (file manager scripts, Dolphin menu)
 scripts/build.sh                Reproducible web build helper (bootstraps Flutter)
 test/                           Dart unit/widget tests + Cloudflare Function tests
 docs/                           Deployment, architecture, and design specs
@@ -440,7 +557,7 @@ Dockerfile                      Multi-stage web + proxy image
 | `shared_preferences` | Visitor token, settings, history, logs. |
 | `receive_sharing_intent` | Android share sheet intake. |
 | `flutter_background_service` | Android foreground upload service. |
-| `permission_handler` | Android notification permission for the service. |
+| `permission_handler` | Notification permission for Android background uploads (and cross-platform plugin compatibility). |
 | `qr_flutter` | QR codes for share links. |
 | `share_plus` | OS share sheet / clipboard fallback. |
 | `cached_network_image` | Cached thumbnails in history. |

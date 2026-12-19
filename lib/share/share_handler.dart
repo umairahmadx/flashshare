@@ -19,8 +19,10 @@ class ShareHandler {
     // not files and must not be "uploaded" as garbage 0-byte files. A text
     // share's `path` is the string itself, which never exists on disk.
     final paths = media
-        .where((m) =>
-            m.type != SharedMediaType.text && m.type != SharedMediaType.url)
+        .where(
+          (m) =>
+              m.type != SharedMediaType.text && m.type != SharedMediaType.url,
+        )
         .map((m) => m.path)
         .where(fileExists)
         .toList();
@@ -34,20 +36,31 @@ class ShareHandler {
       _initWeb();
       return;
     }
-    _sub = ReceiveSharingIntent.instance.getMediaStream().listen(_handle,
-        onError: (Object e) {
-      // A malformed share must not escape to the app-wide error handler
-      // (which would toast "Something went wrong" and, in debug, crash).
-      LogStore.instanceOrNull?.warning('Incoming share dropped: $e');
-    });
-    ReceiveSharingIntent.instance.getInitialMedia().then((files) {
-      _handle(files);
-      // Plugin contract: consuming the initial media requires reset(),
-      // otherwise the last SEND intent replays on the next app start.
-      ReceiveSharingIntent.instance.reset();
-    }, onError: (Object e) {
-      LogStore.instanceOrNull?.warning('Initial share dropped: $e');
-    });
+    // The receive_sharing_intent plugin only implements Android and iOS.
+    // Desktop platforms use desktop_integration (context menu + args).
+    final isMobile =
+        defaultTargetPlatform == TargetPlatform.android ||
+        defaultTargetPlatform == TargetPlatform.iOS;
+    if (!isMobile) return;
+    _sub = ReceiveSharingIntent.instance.getMediaStream().listen(
+      _handle,
+      onError: (Object e) {
+        // A malformed share must not escape to the app-wide error handler
+        // (which would toast "Something went wrong" and, in debug, crash).
+        LogStore.instanceOrNull?.warning('Incoming share dropped: $e');
+      },
+    );
+    ReceiveSharingIntent.instance.getInitialMedia().then(
+      (files) {
+        _handle(files);
+        // Plugin contract: consuming the initial media requires reset(),
+        // otherwise the last SEND intent replays on the next app start.
+        ReceiveSharingIntent.instance.reset();
+      },
+      onError: (Object e) {
+        LogStore.instanceOrNull?.warning('Initial share dropped: $e');
+      },
+    );
   }
 
   void _initWeb() {
