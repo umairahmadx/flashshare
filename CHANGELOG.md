@@ -6,6 +6,14 @@ to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+
+- Responsive web/desktop workspace: persistent sidebar navigation with a
+  compact icon rail on tablets, two-column Send layout with a hover-aware drop
+  zone and highlights, wrapped History filters with compact desktop cards,
+  two-column Settings, centered dialogs for share options, and constrained
+  reading widths for logs and lists.
+
 ### Changed
 
 - Updated direct dependencies: `archive` 4.7.1, `cupertino_icons` 2.0.0,

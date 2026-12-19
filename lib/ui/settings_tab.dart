@@ -41,6 +41,64 @@ class _SettingsTabState extends State<SettingsTab> {
 
   @override
   Widget build(BuildContext context) {
+    final appearance = _appearanceSection();
+    final background = _backgroundSection();
+    final usage = _usageSection();
+    final diagnostics = _diagnosticsSection();
+
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final wide = constraints.maxWidth >= AppBreakpoints.widePane;
+        if (wide) {
+          return SingleChildScrollView(
+            padding: const EdgeInsets.fromLTRB(32, 8, 32, 32),
+            child: Center(
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(
+                  maxWidth: AppBreakpoints.maxContent,
+                ),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [appearance, background],
+                      ),
+                    ),
+                    const SizedBox(width: 28),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [usage, diagnostics],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          );
+        }
+        return Align(
+          alignment: Alignment.topCenter,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 720),
+            child: ListView(
+              padding: const EdgeInsets.fromLTRB(
+                AppSpacing.gutter,
+                4,
+                AppSpacing.gutter,
+                AppSpacing.xl,
+              ),
+              children: [appearance, background, usage, diagnostics],
+            ),
+          ),
+        );
+      },
+    );
+  }
+
+  Widget _appearanceSection() {
     final current = switch (widget.store.themeMode) {
       'light' => ThemeMode.light,
       'dark' => ThemeMode.dark,
@@ -51,9 +109,8 @@ class _SettingsTabState extends State<SettingsTab> {
       (mode: ThemeMode.light, label: 'Light'),
       (mode: ThemeMode.dark, label: 'Dark'),
     ];
-    return ListView(
-      padding: const EdgeInsets.fromLTRB(
-          AppSpacing.gutter, 4, AppSpacing.gutter, AppSpacing.xl),
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         const _SectionLabel('Appearance'),
         Card(
@@ -62,7 +119,10 @@ class _SettingsTabState extends State<SettingsTab> {
             groupValue: current,
             onChanged: (m) {
               if (m == null) return;
-              AppLog.info('Theme mode picked: ${m.name}', source: 'ui.settings');
+              AppLog.info(
+                'Theme mode picked: ${m.name}',
+                source: 'ui.settings',
+              );
               widget.onChanged(m);
               widget.store.setThemeMode(switch (m) {
                 ThemeMode.light => 'light',
@@ -72,70 +132,95 @@ class _SettingsTabState extends State<SettingsTab> {
             },
             child: Column(
               children: options
-                  .map((o) => RadioListTile<ThemeMode>(
-                        title: Text(o.label),
-                        value: o.mode,
-                      ))
+                  .map(
+                    (o) => RadioListTile<ThemeMode>(
+                      title: Text(o.label),
+                      value: o.mode,
+                    ),
+                  )
                   .toList(),
             ),
-          ),
-        ),
-        const _SectionLabel('Background uploads'),
-        Card(
-          margin: EdgeInsets.zero,
-          child: ListTile(
-            leading: const Icon(Icons.cloud_upload_outlined),
-            title: Text(kIsWeb
-                ? 'Keep this tab open while uploading'
-                : 'Keep uploading when minimized'),
-            subtitle: Text(kIsWeb
-                ? 'Browser uploads pause if the tab is closed.'
-                : 'Uses an Android foreground service notification.'),
-          ),
-        ),
-        const _SectionLabel('Usage'),
-        Card(
-          margin: EdgeInsets.zero,
-          child: Column(
-            children: [
-              SwitchListTile(
-                secondary: const Icon(Icons.data_usage_outlined),
-                title: const Text('Show upload quota'),
-                subtitle: const Text('Remaining bandwidth: 100 GB / 24 h.'),
-                value: widget.store.showQuota,
-                onChanged: (v) {
-                  AppLog.info('Upload quota display → $v', source: 'ui.settings');
-                  setState(() {
-                    widget.store.setShowQuota(v);
-                    if (v) {
-                      _loading = true;
-                      _quotaError = null;
-                    } else {
-                      _quota = null;
-                    }
-                  });
-                  if (v) _refreshQuota();
-                },
-              ),
-              if (widget.store.showQuota) ..._quotaTile(),
-            ],
-          ),
-        ),
-        const _SectionLabel('Diagnostics'),
-        Card(
-          margin: EdgeInsets.zero,
-          child: ListTile(
-            leading: const Icon(Icons.terminal_outlined),
-            title: const Text('Event log'),
-            subtitle: Text(
-                '${widget.logCount} recorded event${widget.logCount == 1 ? '' : 's'}'),
-            trailing: const Icon(Icons.chevron_right_rounded),
-            onTap: widget.onOpenLogs,
           ),
         ),
       ],
     );
   }
+
+  Widget _backgroundSection() => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      const _SectionLabel('Background uploads'),
+      Card(
+        margin: EdgeInsets.zero,
+        child: ListTile(
+          leading: const Icon(Icons.cloud_upload_outlined),
+          title: Text(
+            kIsWeb
+                ? 'Keep this tab open while uploading'
+                : 'Keep uploading when minimized',
+          ),
+          subtitle: Text(
+            kIsWeb
+                ? 'Browser uploads pause if the tab is closed.'
+                : 'Uses an Android foreground service notification.',
+          ),
+        ),
+      ),
+    ],
+  );
+
+  Widget _usageSection() => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      const _SectionLabel('Usage'),
+      Card(
+        margin: EdgeInsets.zero,
+        child: Column(
+          children: [
+            SwitchListTile(
+              secondary: const Icon(Icons.data_usage_outlined),
+              title: const Text('Show upload quota'),
+              subtitle: const Text('Remaining bandwidth: 100 GB / 24 h.'),
+              value: widget.store.showQuota,
+              onChanged: (v) {
+                AppLog.info('Upload quota display → $v', source: 'ui.settings');
+                setState(() {
+                  widget.store.setShowQuota(v);
+                  if (v) {
+                    _loading = true;
+                    _quotaError = null;
+                  } else {
+                    _quota = null;
+                  }
+                });
+                if (v) _refreshQuota();
+              },
+            ),
+            if (widget.store.showQuota) ..._quotaTile(),
+          ],
+        ),
+      ),
+    ],
+  );
+
+  Widget _diagnosticsSection() => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      const _SectionLabel('Diagnostics'),
+      Card(
+        margin: EdgeInsets.zero,
+        child: ListTile(
+          leading: const Icon(Icons.terminal_outlined),
+          title: const Text('Event log'),
+          subtitle: Text(
+            '${widget.logCount} recorded event${widget.logCount == 1 ? '' : 's'}',
+          ),
+          trailing: const Icon(Icons.chevron_right_rounded),
+          onTap: widget.onOpenLogs,
+        ),
+      ),
+    ],
+  );
 
   List<Widget> _quotaTile() {
     if (_loading) {
@@ -149,8 +234,10 @@ class _SettingsTabState extends State<SettingsTab> {
     if (_quotaError != null) {
       return [
         ListTile(
-          leading: Icon(Icons.error_outline,
-              color: Theme.of(context).colorScheme.error),
+          leading: Icon(
+            Icons.error_outline,
+            color: Theme.of(context).colorScheme.error,
+          ),
           title: const Text('Could not load quota'),
           subtitle: Text(_quotaError!),
           trailing: IconButton(
@@ -185,11 +272,16 @@ class _SettingsTabState extends State<SettingsTab> {
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                Text('Upload bandwidth used (24 h)',
-                    style: Theme.of(context).textTheme.bodyMedium),
-                Text('${used.toStringAsFixed(2)} / ${limit.toStringAsFixed(0)} GB',
-                    style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                        fontWeight: FontWeight.bold)),
+                Text(
+                  'Upload bandwidth used (24 h)',
+                  style: Theme.of(context).textTheme.bodyMedium,
+                ),
+                Text(
+                  '${used.toStringAsFixed(2)} / ${limit.toStringAsFixed(0)} GB',
+                  style: Theme.of(
+                    context,
+                  ).textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.bold),
+                ),
               ],
             ),
             const SizedBox(height: 8),
@@ -207,7 +299,8 @@ class _SettingsTabState extends State<SettingsTab> {
             Text(
               'Remaining: ${(q['remaining_gb'] as num?)?.toStringAsFixed(2) ?? '—'} GB',
               style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                  color: Theme.of(context).hintColor),
+                color: Theme.of(context).hintColor,
+              ),
             ),
           ],
         ),
@@ -220,7 +313,13 @@ class _SettingsTabState extends State<SettingsTab> {
     setState(() => _loading = true);
     try {
       final q = await widget.client.bandwidthStatus();
-      if (mounted) setState(() { _quota = q; _loading = false; _quotaError = null; });
+      if (mounted) {
+        setState(() {
+          _quota = q;
+          _loading = false;
+          _quotaError = null;
+        });
+      }
     } catch (e, st) {
       AppLog.error('Quota fetch failed: $e', stack: st, source: 'settings');
       if (mounted) {
@@ -239,9 +338,10 @@ class _SectionLabel extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Padding(
-        padding: const EdgeInsets.fromLTRB(4, AppSpacing.lg, 4, AppSpacing.sm),
-        child: Text(text.toUpperCase(),
-            style: AppText.microLabel
-                .copyWith(color: InkPalette.of(context).faint)),
-      );
+    padding: const EdgeInsets.fromLTRB(4, AppSpacing.lg, 4, AppSpacing.sm),
+    child: Text(
+      text.toUpperCase(),
+      style: AppText.microLabel.copyWith(color: InkPalette.of(context).faint),
+    ),
+  );
 }

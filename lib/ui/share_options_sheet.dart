@@ -16,11 +16,28 @@ class ShareOptionsSheet extends StatefulWidget {
 
   const ShareOptionsSheet({super.key, required this.fileCount, this.editing});
 
-  static Future<ShareOptions?> show(BuildContext context,
-      {int fileCount = 1, HistoryEntry? editing}) {
+  static Future<ShareOptions?> show(
+    BuildContext context, {
+    int fileCount = 1,
+    HistoryEntry? editing,
+  }) {
     AppLog.debug(
-        'Share options sheet opened (${editing == null ? 'new share' : 'editing ${editing.id}'})',
-        source: 'ui.options');
+      'Share options sheet opened (${editing == null ? 'new share' : 'editing ${editing.id}'})',
+      source: 'ui.options',
+    );
+    final wide = MediaQuery.sizeOf(context).width >= AppBreakpoints.sideNav;
+    if (wide) {
+      return showDialog<ShareOptions>(
+        context: context,
+        builder: (_) => Dialog(
+          insetPadding: const EdgeInsets.all(24),
+          child: SizedBox(
+            width: 500,
+            child: ShareOptionsSheet(fileCount: fileCount, editing: editing),
+          ),
+        ),
+      );
+    }
     return showModalBottomSheet<ShareOptions>(
       context: context,
       isScrollControlled: true,
@@ -70,15 +87,18 @@ class _ShareOptionsSheetState extends State<ShareOptionsSheet> {
     final password = _passwordOn ? _password.text : null;
     if (password != null && (password.length < 4 || password.length > 100)) {
       AppLog.warning(
-          'Share options rejected: password length ${password.length} is '
-          'outside 4-100',
-          source: 'ui.options');
+        'Share options rejected: password length ${password.length} is '
+        'outside 4-100',
+        source: 'ui.options',
+      );
       showToast(context, 'Password must be 4-100 characters');
       return;
     }
     if (_capOn && (_cap < 1 || _cap > 1000)) {
-      AppLog.warning('Share options rejected: download cap $_cap',
-          source: 'ui.options');
+      AppLog.warning(
+        'Share options rejected: download cap $_cap',
+        source: 'ui.options',
+      );
       showToast(context, 'Max downloads must be 1-1000');
       return;
     }
@@ -88,8 +108,9 @@ class _ShareOptionsSheetState extends State<ShareOptionsSheet> {
       maxDownloads: _capOn ? _cap : null,
     );
     AppLog.info(
-        'Share options saved — ${options.isEmpty ? 'all defaults' : 'locked=${password != null}, expiry=${_expiryDays == null ? 'server default' : '$_expiryDays d'}, cap=${_capOn ? '$_cap' : 'none'}'}',
-        source: 'ui.options');
+      'Share options saved — ${options.isEmpty ? 'all defaults' : 'locked=${password != null}, expiry=${_expiryDays == null ? 'server default' : '$_expiryDays d'}, cap=${_capOn ? '$_cap' : 'none'}'}',
+      source: 'ui.options',
+    );
     Navigator.pop(context, options);
   }
 
@@ -109,8 +130,12 @@ class _ShareOptionsSheetState extends State<ShareOptionsSheet> {
       child: SafeArea(
         top: false,
         child: SingleChildScrollView(
-          padding:
-              const EdgeInsets.fromLTRB(AppSpacing.gutter, 0, AppSpacing.gutter, 0),
+          padding: const EdgeInsets.fromLTRB(
+            AppSpacing.gutter,
+            0,
+            AppSpacing.gutter,
+            0,
+          ),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -122,9 +147,11 @@ class _ShareOptionsSheetState extends State<ShareOptionsSheet> {
                       editing
                           ? 'Share options'
                           : 'Options for ${widget.fileCount} '
-                              'file${widget.fileCount > 1 ? 's' : ''}',
-                      style:
-                          AppText.cardTitle.copyWith(color: ink.ink, fontSize: 17),
+                                'file${widget.fileCount > 1 ? 's' : ''}',
+                      style: AppText.cardTitle.copyWith(
+                        color: ink.ink,
+                        fontSize: 17,
+                      ),
                     ),
                   ),
                   IconButton(
@@ -152,15 +179,17 @@ class _ShareOptionsSheetState extends State<ShareOptionsSheet> {
                     controller: _password,
                     obscureText: true,
                     autofocus: true,
-                    decoration:
-                        const InputDecoration(hintText: 'Password (4-100 characters)'),
+                    decoration: const InputDecoration(
+                      hintText: 'Password (4-100 characters)',
+                    ),
                   ),
                 ),
               Padding(
-                padding:
-                    const EdgeInsets.symmetric(vertical: AppSpacing.sm),
-                child: Text('EXPIRES AFTER',
-                    style: AppText.microLabel.copyWith(color: ink.faint)),
+                padding: const EdgeInsets.symmetric(vertical: AppSpacing.sm),
+                child: Text(
+                  'EXPIRES AFTER',
+                  style: AppText.microLabel.copyWith(color: ink.faint),
+                ),
               ),
               Wrap(
                 spacing: AppSpacing.sm,
@@ -176,8 +205,9 @@ class _ShareOptionsSheetState extends State<ShareOptionsSheet> {
                       selected: _expiryDays == d,
                       onTap: () {
                         AppLog.debug(
-                            'Expiry preset → ${d == null ? 'server default' : '$d d'}',
-                            source: 'ui.options');
+                          'Expiry preset → ${d == null ? 'server default' : '$d d'}',
+                          source: 'ui.options',
+                        );
                         setState(() => _expiryDays = d);
                       },
                     ),
@@ -190,7 +220,10 @@ class _ShareOptionsSheetState extends State<ShareOptionsSheet> {
                 subtitle: 'The link stops working after N downloads.',
                 value: _capOn,
                 onChanged: (v) {
-                  AppLog.debug('Download cap option → $v', source: 'ui.options');
+                  AppLog.debug(
+                    'Download cap option → $v',
+                    source: 'ui.options',
+                  );
                   setState(() => _capOn = v);
                 },
               ),
@@ -209,9 +242,11 @@ class _ShareOptionsSheetState extends State<ShareOptionsSheet> {
                     ),
                     SizedBox(
                       width: 84,
-                      child: Text('$_cap download${_cap == 1 ? '' : 's'}',
-                          textAlign: TextAlign.center,
-                          style: TextStyle(fontSize: 12.5, color: ink.muted)),
+                      child: Text(
+                        '$_cap download${_cap == 1 ? '' : 's'}',
+                        textAlign: TextAlign.center,
+                        style: TextStyle(fontSize: 12.5, color: ink.muted),
+                      ),
                     ),
                   ],
                 ),
@@ -240,7 +275,6 @@ class _ShareOptionsSheetState extends State<ShareOptionsSheet> {
     );
   }
 }
-
 
 /// A toggle row with icon, title and one-line explanation.
 class _OptionTile extends StatelessWidget {
@@ -276,11 +310,12 @@ class _OptionTile extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(title,
-                    style: AppText.cardTitle.copyWith(color: ink.ink)),
+                Text(title, style: AppText.cardTitle.copyWith(color: ink.ink)),
                 const SizedBox(height: 2),
-                Text(subtitle,
-                    style: TextStyle(fontSize: 12, color: ink.muted)),
+                Text(
+                  subtitle,
+                  style: TextStyle(fontSize: 12, color: ink.muted),
+                ),
               ],
             ),
           ),
@@ -296,8 +331,11 @@ class _OptionPill extends StatelessWidget {
   final String label;
   final bool selected;
   final VoidCallback onTap;
-  const _OptionPill(
-      {required this.label, required this.selected, required this.onTap});
+  const _OptionPill({
+    required this.label,
+    required this.selected,
+    required this.onTap,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -313,11 +351,15 @@ class _OptionPill extends StatelessWidget {
           borderRadius: BorderRadius.circular(AppRadius.pill),
           border: Border.all(color: selected ? ink.accent : ink.line),
         ),
-        child: Text(label,
-            style: TextStyle(
-                fontSize: 13, fontWeight: FontWeight.w600, color: fg)),
+        child: Text(
+          label,
+          style: TextStyle(
+            fontSize: 13,
+            fontWeight: FontWeight.w600,
+            color: fg,
+          ),
+        ),
       ),
     );
   }
 }
-
