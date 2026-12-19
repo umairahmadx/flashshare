@@ -348,7 +348,6 @@ class _Pill extends StatelessWidget {
       child: Container(
         height: 36,
         padding: const EdgeInsets.symmetric(horizontal: 14),
-        alignment: Alignment.center,
         decoration: BoxDecoration(
           color: selected ? ink.accent : ink.card,
           borderRadius: BorderRadius.circular(AppRadius.pill),
@@ -405,7 +404,6 @@ class _SortPill extends StatelessWidget {
       child: Container(
         height: 36,
         padding: const EdgeInsets.symmetric(horizontal: 12),
-        alignment: Alignment.center,
         decoration: BoxDecoration(
           color: ink.card,
           borderRadius: BorderRadius.circular(AppRadius.pill),
