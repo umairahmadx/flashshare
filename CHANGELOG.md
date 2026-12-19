@@ -10,8 +10,9 @@ to [Semantic Versioning](https://semver.org/).
 
 - **Web version now works end-to-end.** `storage.to` does not send CORS headers,
   so browser API requests were blocked. Added a zero-dependency Node.js web
-  server with a same-origin `/api` reverse proxy (`server/server.mjs`) and made
-  the web API base URL configurable (`--dart-define=API_BASE_URL=...`).
+  server with a same-origin `/api` reverse proxy (`server/server.mjs`), a
+  Cloudflare Pages Function (`functions/api/[[path]].js`) for Pages deployments,
+  and made the web API base URL configurable (`--dart-define=API_BASE_URL=...`).
 - Web share target now forwards **actual file bytes** via the Cache API +
   BroadcastChannel instead of only metadata; files are picked up on cold start
   and in open tabs.

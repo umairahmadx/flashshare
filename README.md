@@ -131,6 +131,27 @@ flutter run -d chrome --dart-define=API_BASE_URL=http://localhost:8787/api
 > `--dart-define=API_BASE_URL=/flashshare/api` if your proxy is also under that
 > prefix.
 
+### Cloudflare Pages
+
+The repository includes a Pages Function at `functions/api/[[path]].js` that
+proxies `/api/*` to `https://storage.to/api/*` server-side, so the browser only
+ever talks to your own origin.
+
+- **Build command:** `./scripts/build.sh` (or `flutter build web --release --no-wasm-dry-run` if Flutter is already installed)
+- **Build output directory:** `build/web`
+- **Functions directory:** `functions/` (auto-detected from the repo root)
+
+Or deploy from a machine with Flutter and Wrangler:
+
+```bash
+./scripts/build.sh
+npx wrangler pages deploy build/web --project-name flashshare-2sm
+```
+
+Make sure the deployed bundle is from the latest commit: older builds called
+`https://storage.to/api` directly and fail with a CORS error in the browser.
+Never deploy `build/web` to a static host without the proxy/Function.
+
 ### Build Android release APKs
 
 ```bash
@@ -259,6 +280,8 @@ lib/
   ui/                           Theme, screens, dialogs, widgets, clipboard/toast
 server/
   server.mjs                    Zero-dependency static server + /api proxy
+functions/
+  api/[[path]].js               Cloudflare Pages Function /api proxy
 web/                            PWA shell, manifest, icons, share-target SW
 android/                        Android app, manifest, Gradle config
 scripts/build.sh                Reproducible web build helper
