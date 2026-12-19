@@ -12,6 +12,9 @@
 .swiftpm/
 migrate_working_dir/
 
+# Local agent/editor state (not committed)
+.opencode/
+
 # IntelliJ related
 *.iml
 *.ipr
@@ -45,3 +48,16 @@ app.*.map.json
 /android/app/debug
 /android/app/profile
 /android/app/release
+
+# Release signing secrets
+android/key.properties
+key.properties
+*.jks
+*.keystore
+*.pem
+*.p12
+
+# Node
+node_modules/
+.env
+.env.*

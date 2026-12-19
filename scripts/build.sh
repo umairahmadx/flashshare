@@ -1,26 +1,25 @@
-#!/bin/bash
+#!/usr/bin/env bash
+set -euo pipefail
 
-set -e
+ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+cd "$ROOT_DIR"
 
-echo "Installing Flutter..."
+if ! command -v flutter >/dev/null 2>&1; then
+  echo "error: flutter is not on PATH. Install Flutter first: https://docs.flutter.dev/get-started/install" >&2
+  exit 1
+fi
 
-git clone https://github.com/flutter/flutter.git \
-    --depth 1 \
-    --branch stable \
-    "$HOME/flutter"
-
-export PATH="$HOME/flutter/bin:$PATH"
-
-echo "Flutter version:"
-flutter --version
-
-echo "Enabling web..."
 flutter config --enable-web
-
-echo "Getting dependencies..."
 flutter pub get
+flutter build web --release --no-wasm-dry-run "$@"
 
-echo "Building Flutter Web..."
-flutter build web --release
+cat <<'EOF'
 
-echo "Build completed!"
+Web build complete: build/web
+
+Serve it through the bundled proxy so browser requests to /api can reach
+storage.to (which does not send CORS headers):
+
+  node server/server.mjs
+  # open http://localhost:8787
+EOF

@@ -33,4 +33,12 @@ void main() {
     await store.remove('FQ1');
     expect(store.getAll().length, 0);
   });
+
+  test('visitor token is URL-safe and high-entropy', () async {
+    final store = HistoryStore(await SharedPreferences.getInstance());
+    final t = await store.getVisitorToken();
+    expect(t.length, greaterThanOrEqualTo(32));
+    expect(RegExp(r'^[A-Za-z0-9_-]+$').hasMatch(t), isTrue);
+  });
+
 }

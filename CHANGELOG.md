@@ -1,0 +1,95 @@
+# Changelog
+
+All notable changes to this project are documented here. The format is based on
+[Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and this project adheres
+to [Semantic Versioning](https://semver.org/).
+
+## [1.3.0] - 2026-12-18
+
+### Fixed
+
+- **Web version now works end-to-end.** `storage.to` does not send CORS headers,
+  so browser API requests were blocked. Added a zero-dependency Node.js web
+  server with a same-origin `/api` reverse proxy (`server/server.mjs`) and made
+  the web API base URL configurable (`--dart-define=API_BASE_URL=...`).
+- Web share target now forwards **actual file bytes** via the Cache API +
+  BroadcastChannel instead of only metadata; files are picked up on cold start
+  and in open tabs.
+- Web builds never import Android-only background-service code
+  (`background_service` uses conditional imports; removed runtime `dart:io`).
+- Presigned upload headers returned by `/upload/init` are now honoured; browser
+  requests no longer try to set forbidden `Content-Length`.
+- Toast, clipboard and share-sheet failures are handled with safe fallbacks
+  instead of unhandled async errors.
+- Startup failures now show a readable fallback screen with logging.
+- Corrected `pubspec.yaml` so `flutter_lints` is a real dev dependency; removed
+  noisy `dart:io` from web compilation.
+
+### Security
+
+- Visitor token generation now uses `Random.secure()` (192-bit).
+- Owner/visitor header values reject CR/LF injection; API path IDs are encoded
+  and `kind` is validated.
+- Storage errors parse nested `{code, message}` objects and malformed responses
+  fail cleanly.
+- Log interceptor redacts additional credential-like keys and never logs
+  headers or signed URL queries.
+- Android: disabled cloud backup and cleartext traffic; added optional release
+  signing via git-ignored `android/key.properties` (debug fallback only for
+  local/CI builds).
+- Web proxy: fixed upstream, header allowlist, body limit, strips `Set-Cookie`,
+  adds security headers and safe static path resolution.
+
+### Changed
+
+- Redesigned README, added MIT license, contributing guide, code of conduct,
+  security policy, changelog, issue/PR templates and CI workflow.
+- Better web/PWA metadata and manifest (name, description, icons, scope,
+  share target relative action).
+- Reproducible web build helper (`scripts/build.sh`) and Docker image for
+  web + proxy deployment.
+
+## [1.2.0] - 2026-10-03
+
+### Added
+
+- Monochrome redesign with 3-tab shell (Send / History / Settings), history
+  search/filter/sort, and full persistent in-app event log.
+- Share options (password, expiry, download cap) editable from history.
+- Size bottom navigation to content.
+
+### Fixed
+
+- Thumbnail failures are logged with file + stage and fall back to PDF bytes.
+
+## [1.1.1] - 2026-10-02
+
+### Fixed
+
+- Bottom tab bar no longer stretches to full screen height.
+
+## [1.1.0] - 2026-09-30
+
+### Added
+
+- Monochrome redesign, history screen, event log.
+
+## [1.0.3] - 2026-09-14
+
+### Added
+
+- In-app logging and error tracking UI.
+
+## [1.0.2] - 2026-07-14
+
+### Fixed
+
+- Added Android `INTERNET` permission.
+
+## [1.0.0] - 2026-07-14
+
+### Added
+
+- Initial release: anonymous uploads via storage.to, upload modes (separate,
+  zip, collection), local history, QR codes, share sheet intake, thumbnails,
+  Android background upload service, light/dark theming.

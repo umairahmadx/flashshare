@@ -1,0 +1,9 @@
+.git
+.github
+.idea
+.vscode
+.dart_tool
+build
+android/.gradle
+node_modules
+*.log

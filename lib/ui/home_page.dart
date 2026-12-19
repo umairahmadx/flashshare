@@ -2,13 +2,13 @@ import 'dart:async';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:flashshare/files/app_file.dart';
 import 'package:flashshare/logs/log_store.dart';
 import 'package:flashshare/models.dart';
 import 'package:flashshare/share/share_handler.dart';
 import 'package:flashshare/storage/history_store.dart';
+import 'package:flashshare/ui/clipboard.dart';
 import 'package:flashshare/ui/confirm_dialog.dart';
 import 'package:flashshare/ui/history_screen.dart';
 import 'package:flashshare/ui/logs_screen.dart';
@@ -148,6 +148,7 @@ class _HomePageState extends State<HomePage> {
       }
       mode = picked;
       AppLog.debug('Upload mode chosen: ${mode.name}', source: 'ui.send');
+      if (!mounted) return;
     }
     // Options come before uploading: cancelling here cancels the whole share.
     final options =
@@ -224,13 +225,13 @@ class _HomePageState extends State<HomePage> {
     }
   }
 
-  void _copy(HistoryEntry e) {
-    Clipboard.setData(ClipboardData(text: e.url));
-    AppLog.debug('Link copied for ${e.id}', source: 'ui.history');
-    showToast(context, 'Link copied');
+  Future<void> _copy(HistoryEntry e) async {
+    final ok = await copyTextToClipboard(context, e.url,
+        successMessage: 'Link copied');
+    if (ok) AppLog.debug('Link copied for ${e.id}', source: 'ui.history');
   }
 
-  void _shareUrl(HistoryEntry e) async {
+  Future<void> _shareUrl(HistoryEntry e) async {
     AppLog.debug('Sharing link for ${e.id} through the OS sheet',
         source: 'ui.history');
     try {
@@ -240,7 +241,11 @@ class _HomePageState extends State<HomePage> {
     } catch (err, st) {
       AppLog.error('OS share failed for ${e.id}: $err',
           stack: st, source: 'share');
-      if (mounted) showToast(context, 'Could not open the share sheet');
+      // Desktop browsers without navigator.share still get a useful fallback.
+      if (mounted) {
+        await copyTextToClipboard(context, e.url,
+            successMessage: 'Share unavailable — link copied');
+      }
     }
   }
 
@@ -433,7 +438,7 @@ class _LiveDot extends StatelessWidget {
 class BottomNav extends StatelessWidget {
   final int index;
   final ValueChanged<int> onChanged;
-  const BottomNav({required this.index, required this.onChanged});
+  const BottomNav({super.key, required this.index, required this.onChanged});
 
   static const _tabs = [
     (icon: Icons.bolt_rounded, label: 'Send'),

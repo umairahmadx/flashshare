@@ -1,29 +1,24 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
 <head>
   <!--
-    If you are serving your web app in a path other than the root, change the
-    href value below to reflect the base path you are serving from.
-
-    The path provided below has to start and end with a slash "/" in order for
-    it to work correctly.
-
-    For more details:
-    * https://developer.mozilla.org/en-US/docs/Web/HTML/Element/base
-
-    This is a placeholder for base href that will be replaced by the value of
-    the `--base-href` argument provided to `flutter build`.
+    If you are serving your web app in a path other than the root, pass
+    --base-href /your-path/ to `flutter build web` (see README).
   -->
   <base href="$FLUTTER_BASE_HREF">
 
   <meta charset="UTF-8">
-  <meta content="IE=Edge" http-equiv="X-UA-Compatible">
-  <meta name="description" content="A new Flutter project.">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="X-UA-Compatible" content="IE=Edge">
+  <meta name="description" content="Flash Share — no-login temporary file sharing. Pick files, get a link and QR code, with optional password, expiry and download limits.">
+  <meta name="theme-color" content="#FAFAFA">
+  <meta name="color-scheme" content="light dark">
 
-  <!-- iOS meta tags & icons -->
+  <!-- Mobile web app / PWA meta tags -->
   <meta name="mobile-web-app-capable" content="yes">
-  <meta name="apple-mobile-web-app-status-bar-style" content="black">
-  <meta name="apple-mobile-web-app-title" content="flashshare">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Flash Share">
   <link rel="apple-touch-icon" href="icons/Icon-192.png">
 
   <!-- Favicon -->
@@ -33,10 +28,80 @@
   <link rel="manifest" href="manifest.json">
 </head>
 <body>
+  <noscript>Flash Share needs JavaScript enabled to upload and share files.</noscript>
+
+  <!--
+    Bridge between the Web Share Target service worker (Cache API queue) and
+    the Flutter app. Keep the cache name and '__flashshare_share__/' key prefix
+    in sync with web/share_target_sw.js.
+  -->
+  <script>
+    window.flashShareWeb = (function () {
+      const CACHE_NAME = 'flashshare-share-v1';
+      const KEY_MARKER = '/__flashshare_share__/';
+      let channel = null;
+
+      async function takeSharedFiles() {
+        if (!('caches' in window)) return [];
+        try {
+          const cache = await caches.open(CACHE_NAME);
+          const requests = await cache.keys();
+          const files = [];
+          for (const request of requests) {
+            const pathname = new URL(request.url).pathname;
+            if (!pathname.includes(KEY_MARKER)) continue;
+            const response = await cache.match(request);
+            if (!response) continue;
+            const bytes = new Uint8Array(await response.arrayBuffer());
+            let binary = '';
+            const chunk = 0x8000;
+            for (let i = 0; i < bytes.length; i += chunk) {
+              binary += String.fromCharCode.apply(null, bytes.subarray(i, i + chunk));
+            }
+            const rawName = response.headers.get('X-FlashShare-Name') || 'shared-file';
+            let name = rawName;
+            try { name = decodeURIComponent(rawName); } catch (_) {}
+            files.push({ name: name, data: btoa(binary) });
+            await cache.delete(request);
+          }
+          return files;
+        } catch (error) {
+          console.warn('[flashshare] could not read shared files:', error);
+          return [];
+        }
+      }
+
+      function startSharedFilesListener(callback) {
+        if (!('BroadcastChannel' in window)) return;
+        if (!channel) channel = new BroadcastChannel('flashshare-share');
+        channel.onmessage = function (event) {
+          if (event.data && event.data.type === 'shared-files' && typeof callback === 'function') {
+            callback();
+          }
+        };
+      }
+
+      function stopSharedFilesListener() {
+        if (!channel) return;
+        channel.onmessage = null;
+        channel.close();
+        channel = null;
+      }
+
+      return {
+        takeSharedFiles: takeSharedFiles,
+        startSharedFilesListener: startSharedFilesListener,
+        stopSharedFilesListener: stopSharedFilesListener
+      };
+    })();
+  </script>
+
   <script src="flutter_bootstrap.js" async></script>
   <script>
     if ('serviceWorker' in navigator) {
-      navigator.serviceWorker.register('share_target_sw.js');
+      navigator.serviceWorker.register('share_target_sw.js').catch(function (error) {
+        console.warn('[flashshare] service worker registration failed:', error);
+      });
     }
   </script>
 </body>

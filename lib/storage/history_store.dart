@@ -60,11 +60,12 @@ class HistoryStore {
         _kHistory, jsonEncode(all.map((x) => x.toJson()).toList()));
   }
 
-  // ponytail: non-crypto random; fine as an anonymous quota id, not a secret.
+  // Cryptographically strong random bytes: the visitor token is an anonymous
+  // quota identifier (not a login secret), but predictable identifiers still
+  // let one browser exhaust another visitor's quota.
   String _genToken() {
-    final rnd = Random();
-    final bytes = List<int>.generate(16, (_) => rnd.nextInt(256));
-    final ts = DateTime.now().millisecondsSinceEpoch;
-    return base64Url.encode([...bytes, ...utf8.encode(ts.toString())]);
+    final rnd = Random.secure();
+    final bytes = List<int>.generate(24, (_) => rnd.nextInt(256));
+    return base64Url.encode(bytes).replaceAll('=', '');
   }
 }

@@ -61,7 +61,7 @@ class LogStoreInterceptor extends Interceptor {
     } else {
       final status = err.response?.statusCode;
       AppLog.error(
-        '✕ ${status == null ? err.type.name : status} $target '
+        '✕ ${status ?? err.type.name} $target '
         '${_elapsedMs(o)} — ${_redactBody(err.response?.data ?? err.message)}',
         stack: err.stackTrace,
         source: source,
@@ -93,7 +93,10 @@ class LogStoreInterceptor extends Interceptor {
       raw = data.toString();
     }
     final clipped = raw.length > 300 ? '${raw.substring(0, 300)}…' : raw;
-    return clipped.replaceAll(RegExp(r'\s+'), ' ').trim();
+    // Strip signed-URL query strings that a server error might echo back.
+    final withoutSignedQuery =
+        clipped.replaceAll(RegExp(r'\?[^\s"<>]+'), '?<redacted>');
+    return withoutSignedQuery.replaceAll(RegExp(r'\s+'), ' ').trim();
   }
 
   Object? _redactMap(Object? value) {
@@ -113,7 +116,10 @@ class LogStoreInterceptor extends Interceptor {
     final k = key.toLowerCase();
     return k.contains('token') ||
         k.contains('password') ||
+        k.contains('passwd') ||
         k.contains('secret') ||
-        k.contains('key');
+        k.contains('key') ||
+        k.contains('authorization') ||
+        k.contains('cookie');
   }
 }

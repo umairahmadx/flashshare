@@ -168,7 +168,8 @@ class UploadEngine {
       final ct = guessContentType(name);
       init = await _client.uploadInit(name, ct, size);
       if (init.type == 'single') {
-        await _putSingle(init.uploadUrl!, file, ct, size, key, token);
+        await _putSingle(
+            init.uploadUrl!, file, ct, size, key, token, init.headers);
       } else {
         await _putMultipart(init, file, ct, size, key, token);
       }
@@ -261,20 +262,41 @@ class UploadEngine {
           state: UploadState.error,
           bytesSent: 0,
           total: size,
-          error: e.toString()));
+          error: e is StorageException ? e.message : e.toString()));
     } finally {
       _cancellers.remove(key);
     }
   }
 
-  Options _putOptions(String ct) => Options(
-        method: 'PUT',
-        headers: {'Content-Type': ct},
-        contentType: ct,
-      );
+  /// Merge the per-upload headers the server signed (e.g. Content-Type) with
+  /// our defaults. Browsers forbid setting Content-Length manually and Dio's
+  /// web adapter strips it, so only native requests carry it explicitly.
+  Map<String, String> _r2Headers(String ct, Map<String, dynamic>? serverHeaders,
+      {int? contentLength}) {
+    final headers = <String, String>{'Content-Type': ct};
+    serverHeaders?.forEach((key, value) {
+      final lower = key.toLowerCase();
+      if (lower == 'host' || lower == 'content-length') return;
+      if (value is Iterable) {
+        headers[key] = value.join(', ');
+      } else if (value != null) {
+        headers[key] = value.toString();
+      }
+    });
+    if (!kIsWeb && contentLength != null) {
+      headers['Content-Length'] = contentLength.toString();
+    }
+    return headers;
+  }
 
-  Future<void> _putSingle(String url, AppFile file, String ct, int size,
-      String key, CancelToken token) async {
+  Future<void> _putSingle(
+      String url,
+      AppFile file,
+      String ct,
+      int size,
+      String key,
+      CancelToken token,
+      Map<String, dynamic>? serverHeaders) async {
     // Stream the body on native (avoids buffering the whole file, which used to
     // OOM-kill the app on large mobile uploads). Dio's browser adapter can't
     // stream a request body, so on web send the in-memory bytes as before.
@@ -284,10 +306,7 @@ class UploadEngine {
         cancelToken: token,
         options: Options(
           method: 'PUT',
-          headers: {
-            'Content-Type': ct,
-            'Content-Length': size.toString(),
-          },
+          headers: _r2Headers(ct, serverHeaders, contentLength: size),
         ),
         onSendProgress: (s, t) => _emit(UploadProgress(
             key: key,
@@ -331,7 +350,11 @@ class UploadEngine {
       final resp = await _r2.put(url,
           data: chunk,
           cancelToken: token,
-          options: _putOptions(ct),
+          options: Options(
+            method: 'PUT',
+            headers: _r2Headers(ct, init.headers),
+            contentType: ct,
+          ),
           onSendProgress: (s, t) => _emit(UploadProgress(
               key: key,
               filename: file.name,
