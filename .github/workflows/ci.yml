@@ -2,17 +2,22 @@ name: CI
 
 on:
   push:
-    branches: [master]
+    branches: ['**']
   pull_request:
   workflow_dispatch:
 
 permissions:
   contents: read
 
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
 jobs:
   test:
     name: Analyze & test
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     steps:
       - name: Check out source
         uses: actions/checkout@v7
@@ -35,6 +40,7 @@ jobs:
   web:
     name: Build web + proxy smoke test
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     steps:
       - name: Check out source
         uses: actions/checkout@v7
@@ -45,14 +51,18 @@ jobs:
           channel: stable
           cache: true
 
-      - name: Install packages
-        run: flutter pub get
+      - name: Test Cloudflare Pages Functions
+        run: |
+          node --check server/server.mjs
+          node --no-warnings --test test/cloudflare_functions.test.mjs
 
-      - name: Build web
-        run: flutter build web --release --no-wasm-dry-run
+      - name: Build web (same script as Cloudflare Pages)
+        run: bash scripts/build.sh
 
       - name: Smoke test bundled web server
         run: |
+          test -f build/web/_headers
+          grep -q 'X-Frame-Options: DENY' build/web/_headers
           node server/server.mjs &
           SERVER_PID=$!
           trap 'kill $SERVER_PID 2>/dev/null || true' EXIT
@@ -63,6 +73,7 @@ jobs:
           curl -fsS http://127.0.0.1:8787/ | grep -q "Flash Share"
           curl -fsS http://127.0.0.1:8787/manifest.json | grep -q "share_target"
           test "$(curl -sS -o /dev/null -w '%{http_code}' -X OPTIONS http://127.0.0.1:8787/api/bandwidth/status)" = "204"
+          test "$(curl -sS -o /dev/null -w '%{http_code}' -X POST http://127.0.0.1:8787/share-target)" = "303"
 
       - name: Upload web build
         uses: actions/upload-artifact@v7
@@ -74,6 +85,7 @@ jobs:
   android:
     name: Build Android APKs
     runs-on: ubuntu-latest
+    timeout-minutes: 45
     steps:
       - name: Check out source
         uses: actions/checkout@v7

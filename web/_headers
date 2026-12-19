@@ -1,0 +1,19 @@
+# Cloudflare Pages response headers for the built web app.
+# Keep in sync with securityHeaders() in server/server.mjs.
+/*
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: strict-origin-when-cross-origin
+  X-Frame-Options: DENY
+  Permissions-Policy: camera=(), microphone=(), geolocation=()
+
+/index.html
+  Cache-Control: no-cache
+
+/flutter_bootstrap.js
+  Cache-Control: no-cache
+
+/share_target_sw.js
+  Cache-Control: no-cache
+
+/manifest.json
+  Cache-Control: no-cache
