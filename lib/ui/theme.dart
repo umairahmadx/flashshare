@@ -65,7 +65,10 @@ class AppColors {
     'archive': (icon: Icons.archive, color: Color(0xFF6D4C41)), // brown
     'text': (icon: Icons.article, color: Color(0xFF26A69A)), // teal
     'app': (icon: Icons.apps, color: Color(0xFF3949AB)), // indigo
-    'default': (icon: Icons.insert_drive_file, color: Color(0xFF607D8B)), // blueGrey
+    'default': (
+      icon: Icons.insert_drive_file,
+      color: Color(0xFF607D8B),
+    ), // blueGrey
   };
 
   static const Color collection = Color(0xFFFFB300); // amber
@@ -173,23 +176,22 @@ class InkPalette extends ThemeExtension<InkPalette> {
     Color? danger,
     Color? warn,
     Color? shadow,
-  }) =>
-      InkPalette(
-        bg: bg ?? this.bg,
-        card: card ?? this.card,
-        raised: raised ?? this.raised,
-        line: line ?? this.line,
-        lineSoft: lineSoft ?? this.lineSoft,
-        ink: ink ?? this.ink,
-        muted: muted ?? this.muted,
-        faint: faint ?? this.faint,
-        tileBg: tileBg ?? this.tileBg,
-        accent: accent ?? this.accent,
-        onAccent: onAccent ?? this.onAccent,
-        danger: danger ?? this.danger,
-        warn: warn ?? this.warn,
-        shadow: shadow ?? this.shadow,
-      );
+  }) => InkPalette(
+    bg: bg ?? this.bg,
+    card: card ?? this.card,
+    raised: raised ?? this.raised,
+    line: line ?? this.line,
+    lineSoft: lineSoft ?? this.lineSoft,
+    ink: ink ?? this.ink,
+    muted: muted ?? this.muted,
+    faint: faint ?? this.faint,
+    tileBg: tileBg ?? this.tileBg,
+    accent: accent ?? this.accent,
+    onAccent: onAccent ?? this.onAccent,
+    danger: danger ?? this.danger,
+    warn: warn ?? this.warn,
+    shadow: shadow ?? this.shadow,
+  );
 
   @override
   InkPalette lerp(ThemeExtension<InkPalette>? other, double t) {
@@ -232,6 +234,23 @@ class AppSpacing {
   static const double md = 12;
   static const double lg = 20;
   static const double xl = 28;
+  static const double xxl = 40;
+}
+
+/// Responsive breakpoints. Widths are logical pixels of the app window.
+class AppBreakpoints {
+  /// Below this the phone layout (bottom tabs) is used; at or above it the
+  /// app switches to a persistent side navigation rail/panel.
+  static const double sideNav = 720;
+
+  /// Two-column content layouts (Send, History filters, Settings) kick in here.
+  static const double widePane = 900;
+
+  /// Full labelled sidebar instead of the compact icon rail.
+  static const double fullSidebar = 1120;
+
+  /// Maximum content width so desktop windows stay readable.
+  static const double maxContent = 1180;
 }
 
 /// Typography helpers. The reference labels everything structural in
@@ -254,6 +273,19 @@ class AppText {
     fontSize: 22,
     fontWeight: FontWeight.w800,
     letterSpacing: -0.8,
+  );
+
+  static const TextStyle display = TextStyle(
+    fontSize: 28,
+    fontWeight: FontWeight.w800,
+    letterSpacing: -1.0,
+    height: 1.1,
+  );
+
+  static const TextStyle sectionTitle = TextStyle(
+    fontSize: 17,
+    fontWeight: FontWeight.w700,
+    letterSpacing: -0.3,
   );
 }
 
@@ -315,7 +347,10 @@ ThemeData buildTheme(Brightness brightness) {
         borderRadius: BorderRadius.circular(AppRadius.card),
         side: BorderSide(color: ink.line),
       ),
-      margin: const EdgeInsets.symmetric(horizontal: AppSpacing.gutter, vertical: AppSpacing.sm),
+      margin: const EdgeInsets.symmetric(
+        horizontal: AppSpacing.gutter,
+        vertical: AppSpacing.sm,
+      ),
       clipBehavior: Clip.antiAlias,
     ),
 
@@ -323,7 +358,8 @@ ThemeData buildTheme(Brightness brightness) {
       style: FilledButton.styleFrom(
         minimumSize: const Size(0, 52),
         shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(AppRadius.pill)),
+          borderRadius: BorderRadius.circular(AppRadius.pill),
+        ),
         padding: const EdgeInsets.symmetric(horizontal: 24),
         textStyle: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15),
         backgroundColor: ink.accent,
@@ -337,7 +373,8 @@ ThemeData buildTheme(Brightness brightness) {
         side: BorderSide(color: ink.line),
         foregroundColor: ink.ink,
         shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(AppRadius.pill)),
+          borderRadius: BorderRadius.circular(AppRadius.pill),
+        ),
         padding: const EdgeInsets.symmetric(horizontal: 24),
         textStyle: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15),
       ),
@@ -350,7 +387,8 @@ ThemeData buildTheme(Brightness brightness) {
     dialogTheme: DialogThemeData(
       backgroundColor: ink.card,
       shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(AppRadius.card)),
+        borderRadius: BorderRadius.circular(AppRadius.card),
+      ),
       elevation: 0,
     ),
 
@@ -359,7 +397,8 @@ ThemeData buildTheme(Brightness brightness) {
       surfaceTintColor: AppColors.transparent,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(
-            top: Radius.circular(AppRadius.card + 6)),
+          top: Radius.circular(AppRadius.card + 6),
+        ),
       ),
     ),
 
@@ -367,8 +406,7 @@ ThemeData buildTheme(Brightness brightness) {
       filled: true,
       fillColor: ink.raised,
       hintStyle: TextStyle(color: ink.faint),
-      contentPadding:
-          const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
+      contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
       border: OutlineInputBorder(
         borderRadius: BorderRadius.circular(AppRadius.field),
         borderSide: BorderSide(color: ink.line),
@@ -384,10 +422,12 @@ ThemeData buildTheme(Brightness brightness) {
     ),
 
     textTheme: const TextTheme(
-      headlineSmall: TextStyle(fontWeight: FontWeight.bold, letterSpacing: -0.5),
+      headlineSmall: TextStyle(
+        fontWeight: FontWeight.bold,
+        letterSpacing: -0.5,
+      ),
       titleLarge: TextStyle(fontWeight: FontWeight.bold, letterSpacing: -0.5),
       titleMedium: TextStyle(fontWeight: FontWeight.w600),
     ),
   );
 }
-

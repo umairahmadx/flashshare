@@ -40,6 +40,77 @@ class ShareCard extends StatelessWidget {
     final expiry = HistoryFilter.expiryLabel(e);
     final isCollection = e.kind == 'collection';
 
+    final info = Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          children: [
+            Expanded(
+              child: Text(
+                e.filename,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: AppText.cardTitle.copyWith(color: ink.ink),
+              ),
+            ),
+            if (e.locked)
+              Padding(
+                padding: const EdgeInsets.only(left: 6),
+                child: Icon(
+                  Icons.lock_outline_rounded,
+                  size: 16,
+                  color: ink.muted,
+                ),
+              ),
+          ],
+        ),
+        const SizedBox(height: 3),
+        Text(
+          [
+            isCollection ? 'Collection' : formatBytes(e.size),
+            HistoryFilter.ageLabel(e.createdAt),
+          ].join(' · '),
+          style: TextStyle(fontSize: 12.5, color: ink.muted),
+        ),
+        const SizedBox(height: 7),
+        Wrap(
+          spacing: 6,
+          runSpacing: 6,
+          children: [
+            if (isCollection) const _Chip('COLLECTION'),
+            if (expired)
+              _Chip('EXPIRED', tone: _ChipTone.danger)
+            else if (expiry != null)
+              _Chip(expiry.toUpperCase()),
+            if (e.locked) const _Chip('PASSWORD'),
+          ],
+        ),
+      ],
+    );
+
+    final actions = [
+      (icon: Icons.link_rounded, label: 'Copy', onTap: onCopy, danger: false),
+      (
+        icon: Icons.ios_share_rounded,
+        label: 'Share',
+        onTap: onShare,
+        danger: false,
+      ),
+      (icon: Icons.qr_code_2_rounded, label: 'QR', onTap: onQr, danger: false),
+      (
+        icon: Icons.tune_rounded,
+        label: 'Options',
+        onTap: onEditOptions,
+        danger: false,
+      ),
+      (
+        icon: Icons.delete_outline_rounded,
+        label: 'Delete',
+        onTap: onDelete,
+        danger: true,
+      ),
+    ];
+
     return Opacity(
       opacity: dimmed ? 0.5 : 1,
       child: Container(
@@ -50,83 +121,64 @@ class ShareCard extends StatelessWidget {
           borderRadius: BorderRadius.circular(AppRadius.card),
           border: Border.all(color: ink.line),
         ),
-        child: Column(
-          children: [
-            Row(
-              children: [
-                _ShareThumb(url: e.url, filename: e.filename, expired: expired),
-                const SizedBox(width: AppSpacing.md),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            final wideCard = constraints.maxWidth >= 760;
+            if (wideCard) {
+              return Row(
+                crossAxisAlignment: CrossAxisAlignment.center,
+                children: [
+                  _ShareThumb(
+                    url: e.url,
+                    filename: e.filename,
+                    expired: expired,
+                  ),
+                  const SizedBox(width: 16),
+                  Expanded(child: info),
+                  const SizedBox(width: 12),
+                  Row(
+                    mainAxisSize: MainAxisSize.min,
                     children: [
-                      Row(
-                        children: [
-                          Expanded(
-                            child: Text(
-                              e.filename,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: AppText.cardTitle.copyWith(color: ink.ink),
-                            ),
-                          ),
-                          if (e.locked)
-                            Padding(
-                              padding: const EdgeInsets.only(left: 6),
-                              child: Icon(Icons.lock_outline_rounded,
-                                  size: 16, color: ink.muted),
-                            ),
-                        ],
-                      ),
-                      const SizedBox(height: 3),
-                      Text(
-                        [
-                          isCollection ? 'Collection' : formatBytes(e.size),
-                          HistoryFilter.ageLabel(e.createdAt),
-                        ].join(' · '),
-                        style: TextStyle(fontSize: 12.5, color: ink.muted),
-                      ),
-                      const SizedBox(height: 7),
-                      Wrap(
-                        spacing: 6,
-                        runSpacing: 6,
-                        children: [
-                          if (isCollection) const _Chip('COLLECTION'),
-                          if (expired)
-                            _Chip('EXPIRED', tone: _ChipTone.danger)
-                          else if (expiry != null)
-                            _Chip(expiry.toUpperCase()),
-                          if (e.locked) const _Chip('PASSWORD'),
-                        ],
-                      ),
+                      for (final a in actions)
+                        _CompactCardAction(
+                          icon: a.icon,
+                          label: a.label,
+                          onTap: a.onTap,
+                          danger: a.danger,
+                        ),
                     ],
                   ),
+                ],
+              );
+            }
+            return Column(
+              children: [
+                Row(
+                  children: [
+                    _ShareThumb(
+                      url: e.url,
+                      filename: e.filename,
+                      expired: expired,
+                    ),
+                    const SizedBox(width: AppSpacing.md),
+                    Expanded(child: info),
+                  ],
+                ),
+                const SizedBox(height: AppSpacing.md),
+                Row(
+                  children: [
+                    for (final a in actions)
+                      _CardAction(
+                        icon: a.icon,
+                        label: a.label,
+                        onTap: a.onTap,
+                        danger: a.danger,
+                      ),
+                  ],
                 ),
               ],
-            ),
-            const SizedBox(height: AppSpacing.md),
-            Row(
-              children: [
-                _CardAction(
-                    icon: Icons.link_rounded, label: 'Copy', onTap: onCopy),
-                _CardAction(
-                    icon: Icons.ios_share_rounded,
-                    label: 'Share',
-                    onTap: onShare),
-                _CardAction(
-                    icon: Icons.qr_code_2_rounded, label: 'QR', onTap: onQr),
-                _CardAction(
-                    icon: Icons.tune_rounded,
-                    label: 'Options',
-                    onTap: onEditOptions),
-                _CardAction(
-                    icon: Icons.delete_outline_rounded,
-                    label: 'Delete',
-                    onTap: onDelete,
-                    danger: true),
-              ],
-            ),
-          ],
+            );
+          },
         ),
       ),
     );
@@ -139,17 +191,28 @@ class _ShareThumb extends StatelessWidget {
   final String url;
   final String filename;
   final bool expired;
-  const _ShareThumb(
-      {required this.url, required this.filename, required this.expired});
+  const _ShareThumb({
+    required this.url,
+    required this.filename,
+    required this.expired,
+  });
 
   @override
   Widget build(BuildContext context) {
     final ink = InkPalette.of(context);
     final isCollection = !filename.contains('.');
-    final ext =
-        filename.contains('.') ? filename.split('.').last.toLowerCase() : '';
+    final ext = filename.contains('.')
+        ? filename.split('.').last.toLowerCase()
+        : '';
     final thumbable = [
-      'jpg', 'jpeg', 'png', 'webp', 'gif', 'mp4', 'mov', 'pdf'
+      'jpg',
+      'jpeg',
+      'png',
+      'webp',
+      'gif',
+      'mp4',
+      'mov',
+      'pdf',
     ].contains(ext);
 
     Widget fallback = Container(
@@ -163,9 +226,9 @@ class _ShareThumb extends StatelessWidget {
         isCollection
             ? Icons.folder_special_rounded
             : AppColors
-                    .fileCategories[HistoryFilter.categoryOf(filename)]
-                    ?.icon ??
-                AppColors.fileCategories['default']!.icon,
+                      .fileCategories[HistoryFilter.categoryOf(filename)]
+                      ?.icon ??
+                  AppColors.fileCategories['default']!.icon,
         color: ink.onAccent,
         size: 22,
       ),
@@ -212,10 +275,62 @@ class _Chip extends StatelessWidget {
             : ink.raised,
         borderRadius: BorderRadius.circular(6),
         border: Border.all(
-            color: tone == _ChipTone.danger ? ink.danger : ink.line),
+          color: tone == _ChipTone.danger ? ink.danger : ink.line,
+        ),
       ),
-      child: Text(label,
-          style: AppText.microLabel.copyWith(fontSize: 9.5, color: color)),
+      child: Text(
+        label,
+        style: AppText.microLabel.copyWith(fontSize: 9.5, color: color),
+      ),
+    );
+  }
+}
+
+/// Compact horizontal action used on wide cards (desktop/tablet).
+class _CompactCardAction extends StatelessWidget {
+  final IconData icon;
+  final String label;
+  final VoidCallback onTap;
+  final bool danger;
+  const _CompactCardAction({
+    required this.icon,
+    required this.label,
+    required this.onTap,
+    this.danger = false,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final ink = InkPalette.of(context);
+    final color = danger ? ink.danger : ink.ink;
+    return Tooltip(
+      message: label,
+      child: Material(
+        color: AppColors.transparent,
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(AppRadius.field),
+          hoverColor: ink.raised,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 9),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(icon, size: 16, color: color),
+                const SizedBox(width: 6),
+                Text(
+                  label.toUpperCase(),
+                  style: AppText.microLabel.copyWith(
+                    fontSize: 9.5,
+                    color: color,
+                    letterSpacing: 0.7,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
     );
   }
 }
@@ -226,11 +341,12 @@ class _CardAction extends StatelessWidget {
   final String label;
   final VoidCallback onTap;
   final bool danger;
-  const _CardAction(
-      {required this.icon,
-      required this.label,
-      required this.onTap,
-      this.danger = false});
+  const _CardAction({
+    required this.icon,
+    required this.label,
+    required this.onTap,
+    this.danger = false,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -246,9 +362,14 @@ class _CardAction extends StatelessWidget {
             children: [
               Icon(icon, size: 18, color: color),
               const SizedBox(height: 3),
-              Text(label.toUpperCase(),
-                  style: AppText.microLabel.copyWith(
-                      fontSize: 9, color: color, letterSpacing: 0.8)),
+              Text(
+                label.toUpperCase(),
+                style: AppText.microLabel.copyWith(
+                  fontSize: 9,
+                  color: color,
+                  letterSpacing: 0.8,
+                ),
+              ),
             ],
           ),
         ),
@@ -256,4 +377,3 @@ class _CardAction extends StatelessWidget {
     );
   }
 }
-
