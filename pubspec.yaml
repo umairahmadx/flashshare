@@ -1,5 +1,5 @@
 name: flashshare
-description: "No-login temporary file sharing for Android and the web."
+description: "No-login temporary file sharing for Android, iOS, Web, Windows, macOS and Linux."
 # The following line prevents the package from being accidentally published to
 # pub.dev using `flutter pub publish`. This is preferred for private packages.
 publish_to: 'none'

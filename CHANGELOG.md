@@ -8,6 +8,21 @@ to [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- Cross-platform targets: Windows, macOS, Linux and iOS apps alongside Android
+  and Web, all built in CI.
+- **Upload to Flash Share** OS integrations:
+  - Windows Explorer right-click context menu (registered per-user under
+    `HKCU\Software\Classes\*\shell\FlashShare`).
+  - Linux Nautilus/Nemo/Caja scripts and KDE Dolphin service menu.
+  - macOS Finder Services entry backed by a native method channel.
+  - iOS Share Extension (App Group `group.com.flashshare.flashshare`) that
+    auto-redirects shared files to the app, matching Android share-sheet
+    behaviour.
+- Desktop startup `--upload <paths>` handling and automatic upload flow: files
+  shared or passed from the OS upload immediately and their links are copied to
+  the clipboard and recorded in History.
+- Release workflow now publishes Android, Linux, Windows, macOS and unsigned
+  iOS artifacts together.
 - The Flash Share logo is now used in the app UI: side navigation (full and
   compact rails), the mobile header, and Send empty states, picking the
   light/dark mark to match the active theme.
@@ -19,6 +34,10 @@ to [Semantic Versioning](https://semver.org/).
 
 ### Changed
 
+- Upgraded `permission_handler` to 13.1.1 so the Windows plugin builds with
+  current MSVC toolchains; iOS minimum is 16.0 and macOS minimum is 13.0 to
+  satisfy native thumbnail plugins; native Apple builds use Swift Package
+  Manager.
 - Updated direct dependencies: `archive` 4.7.1, `cupertino_icons` 2.0.0,
   `file_picker` 11.0.3, `pdfx` 2.11.1 and `web` 1.1.2.
 - CI now runs on pushes to every branch as well as pull requests, cancels
