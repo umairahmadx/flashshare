@@ -44,6 +44,8 @@ to [Semantic Versioning](https://semver.org/).
 
 - Android toolchain updated for Flutter 3.50: Gradle 9.5.0, AGP 9.3.1,
   Kotlin 2.4.20, with AGP 9 compatibility flags and Kotlin `compilerOptions`.
+- Replaced unmaintained `video_thumbnail` plugin (removed `jcenter()` breaks
+  Gradle 9) with `fc_native_video_thumbnail` 4.x.
 - Redesigned README, added MIT license, contributing guide, code of conduct,
   security policy, changelog, issue/PR templates and CI workflow.
 - Better web/PWA metadata and manifest (name, description, icons, scope,

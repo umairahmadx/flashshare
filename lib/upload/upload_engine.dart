@@ -5,7 +5,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_cache_manager/flutter_cache_manager.dart';
 import 'package:pdfx/pdfx.dart';
-import 'package:video_thumbnail/video_thumbnail.dart';
+import 'package:fc_native_video_thumbnail/fc_native_video_thumbnail.dart';
 import 'package:flashshare/api/storage_client.dart';
 import 'package:flashshare/files/app_file.dart';
 import 'package:flashshare/logs/log_store.dart';
@@ -407,10 +407,10 @@ class UploadEngine {
       } else if (['mp4', 'mov', 'avi', 'mkv'].contains(ext) && file.path != null) {
         // For videos, generate a frame.
         stage = 'video frame';
-        thumb = await VideoThumbnail.thumbnailData(
-          video: file.path!,
-          imageFormat: ImageFormat.JPEG,
-          maxWidth: 256,
+        thumb = await FcNativeVideoThumbnail().saveThumbnailToBytes(
+          srcFile: file.path!,
+          width: 256,
+          height: 256,
           quality: 75,
         );
       } else if (ext == 'pdf') {

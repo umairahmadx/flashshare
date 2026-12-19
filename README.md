@@ -282,7 +282,7 @@ docs/superpowers/               Historical design specs & plans
 | `share_plus` | OS share sheet / clipboard fallback. |
 | `fluttertoast` | Native/web toast feedback (SnackBar fallback). |
 | `cached_network_image` | Cached thumbnails in history. |
-| `video_thumbnail` | Native video frame thumbnails. |
+| `fc_native_video_thumbnail` | Native video frame thumbnails. |
 | `pdfx` | Native PDF page thumbnails. |
 | `flutter_cache_manager` | Local thumbnail cache. |
 | `path_provider` | Temp/thumbnail directories (native). |
