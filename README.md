@@ -22,6 +22,10 @@
   <img alt="PRs welcome" src="https://img.shields.io/badge/PRs-welcome-black.svg">
 </p>
 
+<p align="center">
+  <a href="https://flashshare-2sm.pages.dev"><strong>Live web app →</strong></a>
+</p>
+
 ---
 
 ## Table of Contents
@@ -349,12 +353,15 @@ opening a public issue with exploit details.
 flutter pub get
 flutter analyze --no-fatal-infos
 flutter test
+node --no-warnings --test test/cloudflare_functions.test.mjs
 ```
 
-The suite (77 tests) covers API contracts and error shapes, path/header
+The Dart suite (77 tests) covers API contracts and error shapes, path/header
 hardening, upload modes and multipart cleanup, share handling, history
 persistence, filtering/sorting/expiry rules, logging, widget navigation, and a
-static check that colour literals stay in `lib/ui/theme.dart`.
+static check that colour literals stay in `lib/ui/theme.dart`. The 6 Node tests
+cover the Cloudflare Pages Functions (API proxy routing, header allowlist, body
+limit, and share-target fallback).
 
 CI (`.github/workflows/ci.yml`) runs on pushes to all branches, pull requests
 and manual dispatch. Its three jobs plus the Cloudflare Pages preview check are
@@ -412,10 +419,11 @@ server/
   server.mjs                    Zero-dependency static server + /api proxy
 functions/
   api/[[path]].js               Cloudflare Pages Function /api proxy
-web/                            PWA shell, manifest, icons, share-target SW
+  share-target.js               Cloudflare Pages share-target redirect fallback
+web/                            PWA shell, _headers, manifest, icons, share-target SW
 android/                        Android app, manifest, Gradle config
 scripts/build.sh                Reproducible web build helper (bootstraps Flutter)
-test/                           Unit + widget tests (77 tests)
+test/                           Dart unit/widget tests + Cloudflare Function tests
 docs/                           Deployment, architecture, and design specs
 .github/                        CI workflows, issue templates, PR template
 Dockerfile                      Multi-stage web + proxy image
