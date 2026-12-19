@@ -85,6 +85,7 @@ options, or delete the share later.
 | **Background uploads** | Android foreground service keeps uploads alive when minimized (best-effort). |
 | **Theming** | Material 3 monochrome identity, system/light/dark modes, single colour source of truth. |
 | **Crash resilience** | Global error handling records framework/async errors, shows a friendly fallback screen on startup failure, and never silently dies. |
+| **Responsive web UI** | Phone bottom tabs, tablet icon rail and desktop sidebar workspace with two-column Send/History/Settings layouts; no stretched phone columns on wide screens. |
 
 ## Architecture
 
@@ -356,7 +357,7 @@ flutter test
 node --no-warnings --test test/cloudflare_functions.test.mjs
 ```
 
-The Dart suite (77 tests) covers API contracts and error shapes, path/header
+The Dart suite (83 tests) covers responsive web/desktop layouts, API contracts and error shapes, path/header
 hardening, upload modes and multipart cleanup, share handling, history
 persistence, filtering/sorting/expiry rules, logging, widget navigation, and a
 static check that colour literals stay in `lib/ui/theme.dart`. The 6 Node tests

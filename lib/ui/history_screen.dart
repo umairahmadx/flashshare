@@ -47,13 +47,13 @@ class _HistoryScreenState extends State<HistoryScreen> {
   }
 
   List<HistoryEntry> get _visible => HistoryFilter.apply(
-        widget.entries,
-        query: _search.text,
-        kind: _kind,
-        category: _category,
-        sort: _sort,
-        hideExpired: _hideExpired,
-      );
+    widget.entries,
+    query: _search.text,
+    kind: _kind,
+    category: _category,
+    sort: _sort,
+    hideExpired: _hideExpired,
+  );
 
   void _log(String what) => AppLog.debug(what, source: 'ui.history');
 
@@ -69,148 +69,261 @@ class _HistoryScreenState extends State<HistoryScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final ink = InkPalette.of(context);
-    final visible = _visible;
-    // Stats always describe the whole library — a search must not silently
-    // rewrite "3 expired" into "0 expired".
-    final stats = HistoryFilter.summarize(widget.entries);
-    final filtering = _search.text.isNotEmpty ||
-        _kind != HistoryKindFilter.all ||
-        _category != null ||
-        _hideExpired;
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final wide = constraints.maxWidth >= AppBreakpoints.widePane;
+        final ink = InkPalette.of(context);
+        final visible = _visible;
+        // Stats always describe the whole library — a search must not silently
+        // rewrite "3 expired" into "0 expired".
+        final stats = HistoryFilter.summarize(widget.entries);
+        final filtering =
+            _search.text.isNotEmpty ||
+            _kind != HistoryKindFilter.all ||
+            _category != null ||
+            _hideExpired;
+        final statsText = filtering
+            ? '${visible.length} of ${widget.entries.length} shares'
+            : '${stats.all.count} shares · ${formatBytes(stats.all.bytes)} · '
+                  '${stats.active} live · ${stats.expired} expired';
 
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Padding(
-          padding: const EdgeInsets.fromLTRB(
-              AppSpacing.gutter, 0, AppSpacing.gutter, AppSpacing.md),
-          child: TextField(
-            controller: _search,
-            onChanged: (_) => setState(() {}),
-            onSubmitted: (v) => _log('Search submitted: "$v"'),
-            decoration: const InputDecoration(
-              prefixIcon: Icon(Icons.search_rounded, size: 20),
-              hintText: 'Search shares',
+        final kindPills = <Widget>[
+          for (final k in HistoryKindFilter.values)
+            _Pill(
+              label: switch (k) {
+                HistoryKindFilter.all => 'All',
+                HistoryKindFilter.files => 'Files',
+                HistoryKindFilter.collections => 'Collections',
+              },
+              selected: _kind == k,
+              onTap: () {
+                _log('Kind filter → ${k.name}');
+                setState(() => _kind = k);
+              },
+            ),
+          _Pill(
+            label: _hideExpired ? 'Hiding expired' : 'Showing expired',
+            selected: _hideExpired,
+            onTap: () {
+              _log('Hide expired → ${!_hideExpired}');
+              setState(() => _hideExpired = !_hideExpired);
+            },
+          ),
+        ];
+        final categoryPills = <Widget>[
+          _Pill(
+            label: 'Any type',
+            selected: _category == null,
+            onTap: () {
+              _log('Category filter cleared');
+              setState(() => _category = null);
+            },
+          ),
+          for (final c in HistoryFilter.categoryOrder)
+            _Pill(
+              icon: AppColors.fileCategories[c]!.icon,
+              label: c,
+              selected: _category == c,
+              onTap: () {
+                _log('Category filter → $c');
+                setState(() => _category = c);
+              },
+            ),
+        ];
+
+        final Widget controls = wide
+            ? Padding(
+                padding: const EdgeInsets.fromLTRB(0, 8, 0, 14),
+                child: Container(
+                  padding: const EdgeInsets.all(16),
+                  decoration: BoxDecoration(
+                    color: ink.card,
+                    borderRadius: BorderRadius.circular(AppRadius.card),
+                    border: Border.all(color: ink.line),
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Row(
+                        children: [
+                          SizedBox(
+                            width: 380,
+                            child: TextField(
+                              controller: _search,
+                              onChanged: (_) => setState(() {}),
+                              onSubmitted: (v) =>
+                                  _log('Search submitted: "$v"'),
+                              decoration: const InputDecoration(
+                                prefixIcon: Icon(
+                                  Icons.search_rounded,
+                                  size: 20,
+                                ),
+                                hintText: 'Search shares',
+                              ),
+                            ),
+                          ),
+                          const Spacer(),
+                          _SortPill(
+                            sort: _sort,
+                            onPicked: (s) {
+                              _log('Sort → ${s.name}');
+                              setState(() => _sort = s);
+                            },
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 14),
+                      Wrap(
+                        spacing: AppSpacing.sm,
+                        runSpacing: AppSpacing.sm,
+                        children: kindPills,
+                      ),
+                      const SizedBox(height: 10),
+                      Wrap(
+                        spacing: AppSpacing.sm,
+                        runSpacing: AppSpacing.sm,
+                        children: categoryPills,
+                      ),
+                      const SizedBox(height: 12),
+                      Text(
+                        statsText,
+                        style: TextStyle(fontSize: 12, color: ink.faint),
+                      ),
+                    ],
+                  ),
+                ),
+              )
+            : Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(
+                      AppSpacing.gutter,
+                      0,
+                      AppSpacing.gutter,
+                      AppSpacing.md,
+                    ),
+                    child: TextField(
+                      controller: _search,
+                      onChanged: (_) => setState(() {}),
+                      onSubmitted: (v) => _log('Search submitted: "$v"'),
+                      decoration: const InputDecoration(
+                        prefixIcon: Icon(Icons.search_rounded, size: 20),
+                        hintText: 'Search shares',
+                      ),
+                    ),
+                  ),
+                  SizedBox(
+                    height: 36,
+                    child: ListView(
+                      scrollDirection: Axis.horizontal,
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: AppSpacing.gutter,
+                      ),
+                      children: [
+                        for (final pill in kindPills)
+                          Padding(
+                            padding: const EdgeInsets.only(
+                              right: AppSpacing.sm,
+                            ),
+                            child: pill,
+                          ),
+                        _SortPill(
+                          sort: _sort,
+                          onPicked: (s) {
+                            _log('Sort → ${s.name}');
+                            setState(() => _sort = s);
+                          },
+                        ),
+                      ],
+                    ),
+                  ),
+                  // The kind/expiry/sort row and the file-type row are two
+                  // distinct filter groups — give them breathing room so the
+                  // category chips don't read as a continuation of the first
+                  // row.
+                  const SizedBox(height: AppSpacing.md),
+                  SizedBox(
+                    height: 36,
+                    child: ListView(
+                      scrollDirection: Axis.horizontal,
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: AppSpacing.gutter,
+                        vertical: 4,
+                      ),
+                      children: [
+                        for (var i = 0; i < categoryPills.length; i++)
+                          Padding(
+                            padding: EdgeInsets.only(
+                              left: i == 0 ? 0 : AppSpacing.sm,
+                            ),
+                            child: categoryPills[i],
+                          ),
+                      ],
+                    ),
+                  ),
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(
+                      AppSpacing.gutter,
+                      AppSpacing.sm,
+                      AppSpacing.gutter,
+                      AppSpacing.md,
+                    ),
+                    child: Text(
+                      statsText,
+                      style: TextStyle(fontSize: 12, color: ink.faint),
+                    ),
+                  ),
+                ],
+              );
+
+        final Widget list = widget.entries.isEmpty
+            ? _EmptyLibrary(onPick: widget.onPick)
+            : visible.isEmpty
+            ? _NoMatches(onReset: _resetFilters)
+            : ListView.builder(
+                padding: EdgeInsets.fromLTRB(
+                  wide ? 0 : AppSpacing.gutter,
+                  0,
+                  wide ? 0 : AppSpacing.gutter,
+                  AppSpacing.lg,
+                ),
+                itemCount: visible.length,
+                itemBuilder: (_, i) {
+                  final e = visible[i];
+                  return ShareCard(
+                    entry: e,
+                    onCopy: () => widget.onCopy(e),
+                    onShare: () => widget.onShare(e),
+                    onQr: () => widget.onQr(e),
+                    onEditOptions: () => widget.onEditOptions(e),
+                    onDelete: () => widget.onDelete(e),
+                  );
+                },
+              );
+
+        final body = Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            controls,
+            Expanded(child: list),
+          ],
+        );
+
+        if (!wide) return body;
+        return Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 1080),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 32),
+              child: body,
             ),
           ),
-        ),
-        SizedBox(
-          height: 36,
-          child: ListView(
-            scrollDirection: Axis.horizontal,
-            padding: const EdgeInsets.symmetric(horizontal: AppSpacing.gutter),
-            children: [
-              for (final k in HistoryKindFilter.values)
-                Padding(
-                  padding: const EdgeInsets.only(right: AppSpacing.sm),
-                  child: _Pill(
-                    label: switch (k) {
-                      HistoryKindFilter.all => 'All',
-                      HistoryKindFilter.files => 'Files',
-                      HistoryKindFilter.collections => 'Collections',
-                    },
-                    selected: _kind == k,
-                    onTap: () {
-                      _log('Kind filter → ${k.name}');
-                      setState(() => _kind = k);
-                    },
-                  ),
-                ),
-              Padding(
-                padding: const EdgeInsets.only(right: AppSpacing.sm),
-                child: _Pill(
-                  label: _hideExpired ? 'Hiding expired' : 'Showing expired',
-                  selected: _hideExpired,
-                  onTap: () {
-                    _log('Hide expired → ${!_hideExpired}');
-                    setState(() => _hideExpired = !_hideExpired);
-                  },
-                ),
-              ),
-              _SortPill(
-                sort: _sort,
-                onPicked: (s) {
-                  _log('Sort → ${s.name}');
-                  setState(() => _sort = s);
-                },
-              ),
-            ],
-          ),
-        ),
-        // The kind/expiry/sort row and the file-type row are two distinct
-        // filter groups — give them breathing room so the category chips
-        // don't read as a continuation of the first row.
-        const SizedBox(height: AppSpacing.md),
-        SizedBox(
-          height: 36,
-          child: ListView(
-            scrollDirection: Axis.horizontal,
-            padding: const EdgeInsets.symmetric(
-                horizontal: AppSpacing.gutter, vertical: 4),
-            children: [
-              _Pill(
-                label: 'Any type',
-                selected: _category == null,
-                onTap: () {
-                  _log('Category filter cleared');
-                  setState(() => _category = null);
-                },
-              ),
-              for (final c in HistoryFilter.categoryOrder)
-                Padding(
-                  padding: const EdgeInsets.only(left: AppSpacing.sm),
-                  child: _Pill(
-                    icon: AppColors.fileCategories[c]!.icon,
-                    label: c,
-                    selected: _category == c,
-                    onTap: () {
-                      _log('Category filter → $c');
-                      setState(() => _category = c);
-                    },
-                  ),
-                ),
-            ],
-          ),
-        ),
-        Padding(
-          padding: const EdgeInsets.fromLTRB(AppSpacing.gutter, AppSpacing.sm,
-              AppSpacing.gutter, AppSpacing.md),
-          child: Text(
-            filtering
-                ? '${visible.length} of ${widget.entries.length} shares'
-                : '${stats.all.count} shares · ${formatBytes(stats.all.bytes)} · '
-                    '${stats.active} live · ${stats.expired} expired',
-            style: TextStyle(fontSize: 12, color: ink.faint),
-          ),
-        ),
-        Expanded(
-          child: widget.entries.isEmpty
-              ? _EmptyLibrary(onPick: widget.onPick)
-              : visible.isEmpty
-                  ? _NoMatches(onReset: _resetFilters)
-                  : ListView.builder(
-                      padding: const EdgeInsets.fromLTRB(AppSpacing.gutter, 0,
-                          AppSpacing.gutter, AppSpacing.lg),
-                      itemCount: visible.length,
-                      itemBuilder: (_, i) {
-                        final e = visible[i];
-                        return ShareCard(
-                          entry: e,
-                          onCopy: () => widget.onCopy(e),
-                          onShare: () => widget.onShare(e),
-                          onQr: () => widget.onQr(e),
-                          onEditOptions: () => widget.onEditOptions(e),
-                          onDelete: () => widget.onDelete(e),
-                        );
-                      },
-                    ),
-        ),
-      ],
+        );
+      },
     );
   }
 }
-
 
 /// Filter pill. Selected = filled ink, unselected = outlined.
 class _Pill extends StatelessWidget {
@@ -233,6 +346,7 @@ class _Pill extends StatelessWidget {
       onTap: onTap,
       borderRadius: BorderRadius.circular(AppRadius.pill),
       child: Container(
+        height: 36,
         padding: const EdgeInsets.symmetric(horizontal: 14),
         alignment: Alignment.center,
         decoration: BoxDecoration(
@@ -250,7 +364,10 @@ class _Pill extends StatelessWidget {
             Text(
               label.toUpperCase(),
               style: AppText.microLabel.copyWith(
-                  fontSize: 10, color: fg, letterSpacing: 0.9),
+                fontSize: 10,
+                color: fg,
+                letterSpacing: 0.9,
+              ),
             ),
           ],
         ),
@@ -286,6 +403,7 @@ class _SortPill extends StatelessWidget {
       ],
       // `child` replaces `icon` — PopupMenuButton asserts they are exclusive.
       child: Container(
+        height: 36,
         padding: const EdgeInsets.symmetric(horizontal: 12),
         alignment: Alignment.center,
         decoration: BoxDecoration(
@@ -298,9 +416,14 @@ class _SortPill extends StatelessWidget {
           children: [
             Icon(Icons.swap_vert_rounded, size: 14, color: ink.muted),
             const SizedBox(width: 5),
-            Text(_labels[sort]!,
-                style: AppText.microLabel
-                    .copyWith(fontSize: 10, color: ink.ink, letterSpacing: 0.9)),
+            Text(
+              _labels[sort]!,
+              style: AppText.microLabel.copyWith(
+                fontSize: 10,
+                color: ink.ink,
+                letterSpacing: 0.9,
+              ),
+            ),
           ],
         ),
       ),
@@ -324,8 +447,10 @@ class _EmptyLibrary extends StatelessWidget {
           children: [
             Icon(Icons.history_rounded, size: 44, color: ink.faint),
             const SizedBox(height: AppSpacing.md),
-            Text('No shares yet',
-                style: AppText.cardTitle.copyWith(color: ink.ink)),
+            Text(
+              'No shares yet',
+              style: AppText.cardTitle.copyWith(color: ink.ink),
+            ),
             const SizedBox(height: AppSpacing.xs),
             Text(
               'Files you share appear here with their link, expiry and '
@@ -362,14 +487,18 @@ class _NoMatches extends StatelessWidget {
           children: [
             Icon(Icons.filter_alt_off_outlined, size: 40, color: ink.faint),
             const SizedBox(height: AppSpacing.md),
-            Text('No shares match these filters',
-                style: AppText.cardTitle.copyWith(color: ink.ink)),
+            Text(
+              'No shares match these filters',
+              style: AppText.cardTitle.copyWith(color: ink.ink),
+            ),
             const SizedBox(height: AppSpacing.lg),
-            OutlinedButton(onPressed: onReset, child: const Text('Clear filters')),
+            OutlinedButton(
+              onPressed: onReset,
+              child: const Text('Clear filters'),
+            ),
           ],
         ),
       ),
     );
   }
 }
-

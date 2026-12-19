@@ -40,7 +40,8 @@ class _LogsScreenState extends State<LogsScreen> {
     final confirmed = await ConfirmDialog.show(
       context,
       title: 'Clear the event log?',
-      message: '$total entries will be deleted'
+      message:
+          '$total entries will be deleted'
           '${errors > 0 ? ', including $errors error(s) you may still want to copy' : ''}.',
       confirmLabel: 'Clear',
       destructive: true,
@@ -49,8 +50,10 @@ class _LogsScreenState extends State<LogsScreen> {
     // The clear is itself recorded: a log that silently wipes itself hides
     // that anything was ever in it.
     widget.store.clear();
-    AppLog.info('Event log cleared by user ($total entries dropped)',
-        source: 'logs');
+    AppLog.info(
+      'Event log cleared by user ($total entries dropped)',
+      source: 'logs',
+    );
   }
 
   @override
@@ -66,14 +69,15 @@ class _LogsScreenState extends State<LogsScreen> {
                 ? null
                 : () async {
                     final ok = await copyTextToClipboard(
-                        context,
-                        _allEntries
-                            .map((e) => e.copyText())
-                            .join('\n\n'),
-                        successMessage: 'All logs copied');
+                      context,
+                      _allEntries.map((e) => e.copyText()).join('\n\n'),
+                      successMessage: 'All logs copied',
+                    );
                     if (ok) {
-                      AppLog.info('All logs copied to the clipboard',
-                          source: 'logs');
+                      AppLog.info(
+                        'All logs copied to the clipboard',
+                        source: 'logs',
+                      );
                     }
                   },
           ),
@@ -89,77 +93,96 @@ class _LogsScreenState extends State<LogsScreen> {
         listenable: widget.store,
         builder: (context, _) {
           final entries = _visible;
-          return Column(
-            children: [
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 8),
-                child: SizedBox(
-                  height: 44,
-                  child: ListView(
-                    scrollDirection: Axis.horizontal,
-                    children: [
-                      for (final (level, label) in [
-                        (null, 'All'),
-                        (LogLevel.info, 'General'),
-                        (LogLevel.warning, 'Warnings'),
-                        (LogLevel.error, 'Errors'),
-                        (LogLevel.debug, 'Verbose'),
-                      ])
-                        Padding(
-                          padding: const EdgeInsets.symmetric(horizontal: 4),
-                          child: FilterChip(
-                            label: Text(level == null
-                                ? label
-                                : '$label ${_countOf(level)}'),
-                            selected: _filter == level,
-                            onSelected: (_) => setState(
-                                () => _filter = (_filter == level ? null : level)),
-                          ),
-                        ),
-                    ],
-                  ),
-                ),
-              ),
-              Padding(
-                padding: const EdgeInsets.fromLTRB(20, 0, 20, 4),
-                child: Align(
-                  alignment: Alignment.centerLeft,
-                  child: Text(
-                    '${widget.store.entries.length} entries recorded — newest first',
-                    style: TextStyle(
-                        fontSize: 12, color: InkPalette.of(context).faint),
-                  ),
-                ),
-              ),
-              Expanded(
-                child: entries.isEmpty
-                    ? Center(
-                        child: Text(
-                          'No logs yet.',
-                          style: TextStyle(color: Theme.of(context).hintColor),
-                        ),
-                      )
-                    : ListView.builder(
-                        itemCount: entries.length,
-                        itemBuilder: (context, i) {
-                          final e = entries[i];
-                          return _LogTile(
-                            entry: e,
-                            expanded: _expanded.contains(e.timestamp),
-                            onTap: e.stack != null
-                                ? () => setState(() {
-                                      _expanded.toggle(e.timestamp);
-                                    })
-                                : null,
-                            onCopy: () async {
-                              await copyTextToClipboard(context, e.copyText(),
-                                  successMessage: 'Copied');
-                            },
-                          );
-                        },
+          return Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 1100),
+              child: Column(
+                children: [
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 8),
+                    child: SizedBox(
+                      height: 44,
+                      child: ListView(
+                        scrollDirection: Axis.horizontal,
+                        children: [
+                          for (final (level, label) in [
+                            (null, 'All'),
+                            (LogLevel.info, 'General'),
+                            (LogLevel.warning, 'Warnings'),
+                            (LogLevel.error, 'Errors'),
+                            (LogLevel.debug, 'Verbose'),
+                          ])
+                            Padding(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 4,
+                              ),
+                              child: FilterChip(
+                                label: Text(
+                                  level == null
+                                      ? label
+                                      : '$label ${_countOf(level)}',
+                                ),
+                                selected: _filter == level,
+                                onSelected: (_) => setState(
+                                  () => _filter = (_filter == level
+                                      ? null
+                                      : level),
+                                ),
+                              ),
+                            ),
+                        ],
                       ),
+                    ),
+                  ),
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(20, 0, 20, 4),
+                    child: Align(
+                      alignment: Alignment.centerLeft,
+                      child: Text(
+                        '${widget.store.entries.length} entries recorded — newest first',
+                        style: TextStyle(
+                          fontSize: 12,
+                          color: InkPalette.of(context).faint,
+                        ),
+                      ),
+                    ),
+                  ),
+                  Expanded(
+                    child: entries.isEmpty
+                        ? Center(
+                            child: Text(
+                              'No logs yet.',
+                              style: TextStyle(
+                                color: Theme.of(context).hintColor,
+                              ),
+                            ),
+                          )
+                        : ListView.builder(
+                            itemCount: entries.length,
+                            itemBuilder: (context, i) {
+                              final e = entries[i];
+                              return _LogTile(
+                                entry: e,
+                                expanded: _expanded.contains(e.timestamp),
+                                onTap: e.stack != null
+                                    ? () => setState(() {
+                                        _expanded.toggle(e.timestamp);
+                                      })
+                                    : null,
+                                onCopy: () async {
+                                  await copyTextToClipboard(
+                                    context,
+                                    e.copyText(),
+                                    successMessage: 'Copied',
+                                  );
+                                },
+                              );
+                            },
+                          ),
+                  ),
+                ],
               ),
-            ],
+            ),
           );
         },
       ),
@@ -180,11 +203,12 @@ class _LogTile extends StatelessWidget {
   final VoidCallback? onTap; // null when there's no stack to expand
   final VoidCallback onCopy;
 
-  const _LogTile(
-      {required this.entry,
-      required this.expanded,
-      this.onTap,
-      required this.onCopy});
+  const _LogTile({
+    required this.entry,
+    required this.expanded,
+    this.onTap,
+    required this.onCopy,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -204,22 +228,31 @@ class _LogTile extends StatelessWidget {
         ListTile(
           onTap: onTap,
           dense: true,
-          leading: Text(tsText,
-              style: TextStyle(
-                  fontFamily: 'monospace', fontSize: 11, color: ink.faint)),
+          leading: Text(
+            tsText,
+            style: TextStyle(
+              fontFamily: 'monospace',
+              fontSize: 11,
+              color: ink.faint,
+            ),
+          ),
           title: Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Container(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
+                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
                 decoration: BoxDecoration(
                   color: color.withValues(alpha: 0.12),
                   borderRadius: BorderRadius.circular(4),
                 ),
-                child: Text(label,
-                    style: AppText.microLabel
-                        .copyWith(fontSize: 9, color: color, letterSpacing: 0.6)),
+                child: Text(
+                  label,
+                  style: AppText.microLabel.copyWith(
+                    fontSize: 9,
+                    color: color,
+                    letterSpacing: 0.6,
+                  ),
+                ),
               ),
               const SizedBox(width: 8),
               Expanded(
@@ -231,15 +264,20 @@ class _LogTile extends StatelessWidget {
                       maxLines: 3,
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
-                          fontSize: 12.5,
-                          color: entry.level == LogLevel.debug
-                              ? ink.muted
-                              : ink.ink),
+                        fontSize: 12.5,
+                        color: entry.level == LogLevel.debug
+                            ? ink.muted
+                            : ink.ink,
+                      ),
                     ),
                     if (entry.source != null)
-                      Text(entry.source!,
-                          style: AppText.microLabel
-                              .copyWith(fontSize: 8.5, color: ink.faint)),
+                      Text(
+                        entry.source!,
+                        style: AppText.microLabel.copyWith(
+                          fontSize: 8.5,
+                          color: ink.faint,
+                        ),
+                      ),
                   ],
                 ),
               ),
@@ -259,8 +297,10 @@ class _LogTile extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text('Stack trace',
-                    style: AppText.microLabel.copyWith(color: ink.faint)),
+                Text(
+                  'Stack trace',
+                  style: AppText.microLabel.copyWith(color: ink.faint),
+                ),
                 const SizedBox(height: 4),
                 SelectableText(
                   entry.stack!,
