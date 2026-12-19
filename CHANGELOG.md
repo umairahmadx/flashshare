@@ -50,7 +50,11 @@ to [Semantic Versioning](https://semver.org/).
 - Removed `fluttertoast` (stale compileSdk 33 broke AGP 9 builds) in favour of
   the built-in ScaffoldMessenger SnackBar feedback.
 - Redesigned README, added MIT license, contributing guide, code of conduct,
-  security policy, changelog, issue/PR templates and CI workflow.
+  security policy, support guide, changelog, deployment/architecture guides,
+  issue/PR templates, Dependabot, Code Owners, EditorConfig, Makefile and CI
+  workflow.
+- Documented Cloudflare Pages requirements (Flutter bootstrap via
+  `scripts/build.sh`, `functions/` proxy detection, CORS troubleshooting).
 - Better web/PWA metadata and manifest (name, description, icons, scope,
   share target relative action).
 - Reproducible web build helper (`scripts/build.sh`) and Docker image for
