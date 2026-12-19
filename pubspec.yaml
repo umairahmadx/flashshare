@@ -47,7 +47,7 @@ dependencies:
   fc_native_video_thumbnail: ^4.0.0
   path_provider: ^2.1.6
   flutter_cache_manager: ^3.4.1
-  pdfx: ^2.9.2
+  pdfx: ^2.11.1
   web: ^1.1.1
 
 dev_dependencies:
