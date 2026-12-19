@@ -836,7 +836,7 @@
 /* Begin XCLocalSwiftPackageReference section */
 		F1A000000000000000000018 /* XCLocalSwiftPackageReference "receive_sharing_intent" */ = {
 			isa = XCLocalSwiftPackageReference;
-			relativePath = "Flutter/ephemeral/Packages/.packages/receive_sharing_intent";
+			relativePath = "Flutter/ephemeral/Packages/.packages/receive_sharing_intent-1.9.0";
 		};
 		781AD8BC2B33823900A9FFBB /* XCLocalSwiftPackageReference "Flutter/ephemeral/Packages/FlutterGeneratedPluginSwiftPackage" */ = {
 			isa = XCLocalSwiftPackageReference;
