@@ -1046,6 +1046,8 @@ class _SendTab extends StatelessWidget {
 class _Highlights extends StatelessWidget {
   const _Highlights();
 
+  static const double _height = 96;
+
   static const _items = [
     (
       icon: Icons.no_accounts_outlined,
@@ -1064,75 +1066,88 @@ class _Highlights extends StatelessWidget {
     ),
   ];
 
+  Widget _card(BuildContext context, InkPalette ink, int i) {
+    final item = _items[i];
+    return Container(
+      key: ValueKey('highlight-${item.title}'),
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: ink.card,
+        borderRadius: BorderRadius.circular(AppRadius.card),
+        border: Border.all(color: ink.line),
+      ),
+      child: Row(
+        children: [
+          Container(
+            width: 34,
+            height: 34,
+            decoration: BoxDecoration(
+              color: ink.raised,
+              borderRadius: BorderRadius.circular(AppRadius.tile),
+            ),
+            child: Icon(item.icon, size: 18, color: ink.ink),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  item.title,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: AppText.cardTitle.copyWith(
+                    color: ink.ink,
+                    fontSize: 13,
+                  ),
+                ),
+                const SizedBox(height: 2),
+                Flexible(
+                  child: Text(
+                    item.body,
+                    maxLines: 3,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: 11.5,
+                      height: 1.35,
+                      color: ink.muted,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final ink = InkPalette.of(context);
     return LayoutBuilder(
       builder: (context, constraints) {
-        final cards = [
-          for (final item in _items)
-            Container(
-              padding: const EdgeInsets.all(14),
-              decoration: BoxDecoration(
-                color: ink.card,
-                borderRadius: BorderRadius.circular(AppRadius.card),
-                border: Border.all(color: ink.line),
-              ),
-              child: Row(
-                children: [
-                  Container(
-                    width: 34,
-                    height: 34,
-                    decoration: BoxDecoration(
-                      color: ink.raised,
-                      borderRadius: BorderRadius.circular(AppRadius.tile),
-                    ),
-                    child: Icon(item.icon, size: 18, color: ink.ink),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          item.title,
-                          style: AppText.cardTitle.copyWith(
-                            color: ink.ink,
-                            fontSize: 13,
-                          ),
-                        ),
-                        const SizedBox(height: 2),
-                        Text(
-                          item.body,
-                          style: TextStyle(
-                            fontSize: 11.5,
-                            height: 1.35,
-                            color: ink.muted,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
+        final row = constraints.maxWidth >= 500;
+        if (row) {
+          return SizedBox(
+            height: _height,
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                for (var i = 0; i < _items.length; i++) ...[
+                  if (i > 0) const SizedBox(width: AppSpacing.md),
+                  Expanded(child: _card(context, ink, i)),
                 ],
-              ),
-            ),
-        ];
-        if (constraints.maxWidth >= 500) {
-          return Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              for (var i = 0; i < cards.length; i++) ...[
-                if (i > 0) const SizedBox(width: AppSpacing.md),
-                Expanded(child: cards[i]),
               ],
-            ],
+            ),
           );
         }
         return Column(
           children: [
-            for (var i = 0; i < cards.length; i++) ...[
+            for (var i = 0; i < _items.length; i++) ...[
               if (i > 0) const SizedBox(height: AppSpacing.sm),
-              cards[i],
+              SizedBox(height: _height, child: _card(context, ink, i)),
             ],
           ],
         );
