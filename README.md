@@ -280,7 +280,6 @@ docs/superpowers/               Historical design specs & plans
 | `permission_handler` | Android notification permission for the service. |
 | `qr_flutter` | QR codes for share links. |
 | `share_plus` | OS share sheet / clipboard fallback. |
-| `fluttertoast` | Native/web toast feedback (SnackBar fallback). |
 | `cached_network_image` | Cached thumbnails in history. |
 | `fc_native_video_thumbnail` | Native video frame thumbnails. |
 | `pdfx` | Native PDF page thumbnails. |

@@ -2,7 +2,6 @@ import 'dart:async';
 import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
-import 'package:fluttertoast/fluttertoast.dart';
 import 'package:flashshare/api/api_config.dart';
 import 'package:flashshare/api/logging_interceptor.dart';
 import 'package:flashshare/api/storage_client.dart';
@@ -26,17 +25,6 @@ ThemeMode _modeFrom(String s) =>
 // keep the app alive instead. Everything lands in the in-app log screen too.
 void _reportError(Object error, StackTrace? stack) {
   LogStore.instanceOrNull?.error('Unhandled: $error', stack: stack, source: 'app');
-  try {
-    // Safe before runApp / on platforms where the toast plugin is missing:
-    // a failed secondary notification must never become another uncaught error.
-    Fluttertoast.showToast(
-      msg: 'Something went wrong: $error',
-      toastLength: Toast.LENGTH_LONG,
-      gravity: ToastGravity.BOTTOM,
-    ).then((_) {}, onError: (_) {});
-  } catch (_) {
-    // Ignore — the error is already recorded in LogStore and printed below.
-  }
   // ignore: avoid_print
   print('[flashshare] uncaught error: $error\n$stack');
 }
