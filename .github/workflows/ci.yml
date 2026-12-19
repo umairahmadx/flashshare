@@ -63,6 +63,8 @@ jobs:
         run: |
           test -f build/web/_headers
           grep -q 'X-Frame-Options: DENY' build/web/_headers
+          ! grep -q 'serviceWorkerSettings' build/web/flutter_bootstrap.js
+          test ! -e build/web/flutter_service_worker.js
           node server/server.mjs &
           SERVER_PID=$!
           trap 'kill $SERVER_PID 2>/dev/null || true' EXIT

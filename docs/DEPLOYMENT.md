@@ -36,7 +36,7 @@ images do not ship Flutter, so the script installs Flutter stable into
 `flutter pub get`, and executes:
 
 ```bash
-flutter build web --release --no-wasm-dry-run
+flutter build web --release --no-wasm-dry-run --pwa-strategy=none
 ```
 
 If the build command is changed to a bare `flutter build web`, Cloudflare fails
@@ -87,6 +87,14 @@ bundle still shows the previous CORS error.
 - limits proxied request bodies to 16 MiB;
 - strips upstream `set-cookie` and hop-by-hop headers;
 - returns `Cache-Control: no-store`.
+
+The build uses a custom `web/flutter_bootstrap.js` that calls
+`_flutter.loader.load()` without Flutter's deprecated service-worker settings.
+Flash Share's own root service worker (`web/share_target_sw.js`) handles the
+PWA share target; letting Flutter register its auto-generated worker at the same
+scope causes a reload loop. Custom builds must therefore keep
+`--pwa-strategy=none` (or the custom bootstrap) and not deploy
+`flutter_service_worker.js`.
 
 `functions/share-target.js` mirrors the Node server's PWA share-target
 fallback: a `POST /share-target` that reaches the network before the service
@@ -166,7 +174,7 @@ Your reverse proxy must expose `/flashshare/api/*` to the API proxy.
 Custom API origin (for example a dedicated proxy host):
 
 ```bash
-flutter build web --release \
+flutter build web --release --pwa-strategy=none \
   --dart-define=API_BASE_URL=https://api.example.com/api
 ```
 

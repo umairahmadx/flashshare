@@ -25,6 +25,12 @@ to [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- Web no longer enters a reload loop on startup: Flutter 3.50's deprecated
+  auto-generated service worker replaced the app's share-target service worker
+  and reloaded clients when it self-unregistered. Added a custom
+  `web/flutter_bootstrap.js` that does not load Flutter's service worker and
+  build with `--pwa-strategy=none`, leaving `share_target_sw.js` as the only
+  root service worker.
 - Cloudflare Pages deploys now handle `POST /share-target` with a `303`
   redirect when the PWA service worker is not yet controlling the page, and
   serve reproducible security/cache headers from `web/_headers`.
