@@ -6,13 +6,14 @@ and thoughtful feature proposals are all welcome.
 ## Getting started
 
 1. Fork the repository and create a branch from `master`.
-2. Install the prerequisites in [README.md](README.md#prerequisites).
+2. Install the prerequisites in [README.md](README.md#requirements).
 3. Run the checks locally:
 
    ```bash
    flutter pub get
    flutter analyze --no-fatal-infos
    flutter test
+   node --no-warnings --test test/cloudflare_functions.test.mjs
    ```
 
 4. For web changes, also verify the proxy build:
@@ -22,6 +23,10 @@ and thoughtful feature proposals are all welcome.
    node server/server.mjs
    # open http://localhost:8787 and exercise pick/upload/history
    ```
+
+   Cloudflare Pages Function changes must keep
+   `test/cloudflare_functions.test.mjs` passing and should stay in sync with
+   `server/server.mjs`.
 
 ## Pull request guidelines
 
