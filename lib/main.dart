@@ -5,7 +5,9 @@ import 'package:flutter/material.dart';
 import 'package:flashshare/api/api_config.dart';
 import 'package:flashshare/api/logging_interceptor.dart';
 import 'package:flashshare/api/storage_client.dart';
+import 'package:flashshare/files/app_file.dart';
 import 'package:flashshare/logs/log_store.dart';
+import 'package:flashshare/platform/desktop_integration.dart';
 import 'package:flashshare/storage/history_store.dart';
 import 'package:flashshare/ui/home_page.dart';
 import 'package:flashshare/ui/settings_store.dart';
@@ -13,23 +15,26 @@ import 'package:flashshare/ui/theme.dart';
 import 'package:flashshare/upload/background_service.dart';
 import 'package:flashshare/upload/upload_engine.dart';
 
-ThemeMode _modeFrom(String s) =>
-    switch (s) {
-      'light' => ThemeMode.light,
-      'dark' => ThemeMode.dark,
-      _ => ThemeMode.system,
-    };
+ThemeMode _modeFrom(String s) => switch (s) {
+  'light' => ThemeMode.light,
+  'dark' => ThemeMode.dark,
+  _ => ThemeMode.system,
+};
 
 // Global backstop: an uncaught error in a release build otherwise terminates
 // the whole process (the "app exits to home screen" symptom). Report it and
 // keep the app alive instead. Everything lands in the in-app log screen too.
 void _reportError(Object error, StackTrace? stack) {
-  LogStore.instanceOrNull?.error('Unhandled: $error', stack: stack, source: 'app');
+  LogStore.instanceOrNull?.error(
+    'Unhandled: $error',
+    stack: stack,
+    source: 'app',
+  );
   // ignore: avoid_print
   print('[flashshare] uncaught error: $error\n$stack');
 }
 
-void main() {
+void main(List<String> args) {
   runZonedGuarded(() {
     WidgetsFlutterBinding.ensureInitialized();
 
@@ -37,8 +42,10 @@ void main() {
     // details, so an overflow or a bad setState is readable in the log screen.
     FlutterError.onError = (details) {
       FlutterError.presentError(details);
-      LogStore.instanceOrNull
-          ?.recordFlutterError(details, context: details.context?.toDescription());
+      LogStore.instanceOrNull?.recordFlutterError(
+        details,
+        context: details.context?.toDescription(),
+      );
       _reportError(details.exception, details.stack);
     };
     // Catch async/zone errors that escape everything else.
@@ -49,11 +56,29 @@ void main() {
 
     // Startup failures (bad prefs, plugin init) must surface, not vanish
     // into an unhandled future that leaves a black screen.
-    _startApp();
+    _startApp(args);
   }, _reportError);
 }
 
-Future<void> _startApp() async {
+/// Extracts existing file paths passed as `--upload <path...>` or
+/// `--upload=<path>` by OS context-menu / share integrations.
+List<String> parseUploadArgs(List<String> args) {
+  final paths = <String>[];
+  for (var i = 0; i < args.length; i++) {
+    final arg = args[i];
+    if (arg == '--upload') {
+      while (i + 1 < args.length && !args[i + 1].startsWith('--')) {
+        i++;
+        paths.add(args[i]);
+      }
+    } else if (arg.startsWith('--upload=')) {
+      paths.add(arg.substring('--upload='.length));
+    }
+  }
+  return paths.where((p) => p.isNotEmpty && fileExists(p)).toList();
+}
+
+Future<void> _startApp(List<String> args) async {
   // The log is created first: a startup failure in prefs or a plugin is exactly
   // the kind of bug that would otherwise be invisible (a black screen, no log).
   LogStore? logs;
@@ -75,13 +100,15 @@ Future<void> _startApp() async {
       'api=$apiBase, theme=${initialMode.name}, history=${store.getAll().length}',
       source: 'app',
     );
-    final apiDio = Dio(BaseOptions(
-      baseUrl: apiBase,
-      validateStatus: (_) => true,
-      connectTimeout: const Duration(seconds: 20),
-      receiveTimeout: const Duration(seconds: 30),
-      sendTimeout: const Duration(seconds: 30),
-    ))..interceptors.add(LogStoreInterceptor(source: 'api'));
+    final apiDio = Dio(
+      BaseOptions(
+        baseUrl: apiBase,
+        validateStatus: (_) => true,
+        connectTimeout: const Duration(seconds: 20),
+        receiveTimeout: const Duration(seconds: 30),
+        sendTimeout: const Duration(seconds: 30),
+      ),
+    )..interceptors.add(LogStoreInterceptor(source: 'api'));
     final client = HttpStorageClient(apiDio, token, baseUrl: apiBase);
     // R2 gets the interceptor too: a failed PUT to a presigned URL is the most
     // common upload failure and used to be invisible in the log.
@@ -89,18 +116,38 @@ Future<void> _startApp() async {
       ..interceptors.add(LogStoreInterceptor(source: 'r2'));
     final engine = UploadEngine(client, store, r2Dio);
     await configureBackgroundService();
+    try {
+      await installDesktopIntegration();
+    } catch (e) {
+      logs.warning('Desktop context-menu setup failed: $e', source: 'app');
+    }
+    final initialUploads = parseUploadArgs(args);
+    if (initialUploads.isNotEmpty) {
+      logs.info(
+        'Startup upload request for ${initialUploads.length} file(s)',
+        source: 'desktop',
+      );
+    }
     engine.onIdle = stopUploadService;
-    runApp(FlashShareApp(
-      store: store,
-      settings: settings,
-      engine: engine,
-      logs: logs,
-      initialMode: initialMode,
-    ));
+    runApp(
+      FlashShareApp(
+        store: store,
+        settings: settings,
+        engine: engine,
+        logs: logs,
+        initialMode: initialMode,
+        initialUploadPaths: initialUploads,
+      ),
+    );
   } catch (e, st) {
     logs.error('Startup failed: $e', stack: st, source: 'app');
     FlutterError.onError?.call(
-        FlutterErrorDetails(exception: e, stack: st, library: 'flashshare startup'));
+      FlutterErrorDetails(
+        exception: e,
+        stack: st,
+        library: 'flashshare startup',
+      ),
+    );
     _reportError(e, st);
     runApp(_StartupErrorApp(message: 'Startup failed: $e'));
   }
@@ -113,19 +160,19 @@ class _StartupErrorApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => MaterialApp(
-        debugShowCheckedModeBanner: false,
-        home: Scaffold(
-          body: Center(
-            child: Padding(
-              padding: const EdgeInsets.all(24),
-              child: SelectableText(
-                'Flash Share could not start.\n\n$message',
-                textAlign: TextAlign.center,
-              ),
-            ),
+    debugShowCheckedModeBanner: false,
+    home: Scaffold(
+      body: Center(
+        child: Padding(
+          padding: const EdgeInsets.all(24),
+          child: SelectableText(
+            'Flash Share could not start.\n\n$message',
+            textAlign: TextAlign.center,
           ),
         ),
-      );
+      ),
+    ),
+  );
 }
 
 class FlashShareApp extends StatefulWidget {
@@ -134,13 +181,16 @@ class FlashShareApp extends StatefulWidget {
   final UploadEngine engine;
   final LogStore logs;
   final ThemeMode initialMode;
-  const FlashShareApp(
-      {super.key,
-      required this.store,
-      required this.settings,
-      required this.engine,
-      required this.logs,
-      required this.initialMode});
+  final List<String> initialUploadPaths;
+  const FlashShareApp({
+    super.key,
+    required this.store,
+    required this.settings,
+    required this.engine,
+    required this.logs,
+    required this.initialMode,
+    this.initialUploadPaths = const [],
+  });
 
   @override
   State<FlashShareApp> createState() => _FlashShareAppState();
@@ -177,16 +227,17 @@ class _FlashShareAppState extends State<FlashShareApp>
 
   @override
   Widget build(BuildContext context) => MaterialApp(
-        title: 'Flash Share',
-        theme: buildTheme(Brightness.light),
-        darkTheme: buildTheme(Brightness.dark),
-        themeMode: _mode,
-        home: HomePage(
-          store: widget.store,
-          settings: widget.settings,
-          engine: widget.engine,
-          logs: widget.logs,
-          onThemeMode: _setMode,
-        ),
-      );
+    title: 'Flash Share',
+    theme: buildTheme(Brightness.light),
+    darkTheme: buildTheme(Brightness.dark),
+    themeMode: _mode,
+    home: HomePage(
+      store: widget.store,
+      settings: widget.settings,
+      engine: widget.engine,
+      logs: widget.logs,
+      onThemeMode: _setMode,
+      initialUploadPaths: widget.initialUploadPaths,
+    ),
+  );
 }
