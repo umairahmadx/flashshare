@@ -100,6 +100,15 @@ void main() {
     expect(find.text('RECENT SHARES'), findsOneWidget);
     expect(find.byType(BottomNav), findsNothing);
 
+    // Highlight cards have a uniform fixed height.
+    final highlightHeights = [
+      'highlight-No account needed',
+      'highlight-Private by choice',
+      'highlight-Direct uploads',
+    ].map((k) => tester.getSize(find.byKey(ValueKey(k))).height).toList();
+    expect(highlightHeights.toSet(), hasLength(1));
+    expect(highlightHeights.first, closeTo(96, 0.1));
+
     // The upload and recent panes sit side by side, not stacked.
     final drop = tester.getTopLeft(find.text('Choose files to share'));
     final recent = tester.getTopLeft(find.text('RECENT SHARES'));
@@ -176,6 +185,18 @@ void main() {
     expect(tester.takeException(), isNull);
     expect(find.text('Search shares'), findsOneWidget);
     expect(find.text('notes.txt'), findsOneWidget);
+
+    // Filter pills must shrink-wrap inside the Wrap (not stretch full-width).
+    final allPill = find.ancestor(
+      of: find.text('ALL'),
+      matching: find.byType(Container),
+    );
+    expect(tester.getSize(allPill.first).width, lessThan(120));
+    expect(
+      tester.getTopLeft(find.text('ALL')).dy,
+      closeTo(tester.getTopLeft(find.text('FILES')).dy, 1),
+    );
+
     await tester.tap(find.text('COPY').first);
     await tester.pumpAndSettle();
     expect(taps, 1);

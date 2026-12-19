@@ -25,6 +25,8 @@ to [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- History filter chips stay compact in the desktop toolbar instead of
+  stretching to full-width rows, and the Send highlights share a fixed height.
 - Web no longer enters a reload loop on startup: Flutter 3.50's deprecated
   auto-generated service worker replaced the app's share-target service worker
   and reloaded clients when it self-unregistered. Added a custom
