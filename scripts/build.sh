@@ -18,7 +18,10 @@ fi
 
 flutter config --enable-web
 flutter pub get
-flutter build web --release --no-wasm-dry-run "$@"
+flutter build web --release --no-wasm-dry-run --pwa-strategy=none "$@"
+# Flutter 3.50 emits an empty/deprecated flutter_service_worker.js; the app owns
+# the root service worker (share_target_sw.js), so keep Flutter's out of the build.
+rm -f build/web/flutter_service_worker.js
 
 cat <<'EOF'
 

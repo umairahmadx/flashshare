@@ -5,7 +5,7 @@ WORKDIR /app
 COPY pubspec.yaml pubspec.lock ./
 RUN flutter pub get
 COPY . .
-RUN flutter build web --release --no-wasm-dry-run
+RUN flutter build web --release --no-wasm-dry-run --pwa-strategy=none && rm -f build/web/flutter_service_worker.js
 
 FROM node:22-alpine
 WORKDIR /app

@@ -293,7 +293,7 @@ bash scripts/build.sh --base-href /flashshare/ --dart-define=API_BASE_URL=/flash
 If you host the API proxy on a different origin, pass its URL at build time:
 
 ```bash
-flutter build web --release \
+flutter build web --release --pwa-strategy=none \
   --dart-define=API_BASE_URL=https://api.example.com/api
 ```
 
