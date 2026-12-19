@@ -48,7 +48,7 @@ dependencies:
   path_provider: ^2.1.6
   flutter_cache_manager: ^3.4.1
   pdfx: ^2.9.2
-  web: ^1.1.1
+  web: ^1.1.2
 
 dev_dependencies:
   flutter_test:
