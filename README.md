@@ -210,13 +210,18 @@ flutter build ios --release --no-codesign
 
 ### App icons
 
-All platform icons (Android, iOS, web, Windows and macOS) are generated from the
-single brand asset `assets/logo_light.png` using the `flutter_launcher_icons`
-configuration in `pubspec.yaml`. After changing the brand asset or icon
-settings, regenerate and commit them:
+All platform icons are generated from the single brand asset
+`assets/logo_light.png`. Android, iOS, web and macOS use the
+`flutter_launcher_icons` configuration in `pubspec.yaml`; Windows uses a
+dedicated generator that writes a multi-resolution `.ico` (16–128px 32-bit
+DIB frames plus 256px PNG) so Explorer shortcuts, the taskbar and the window
+all get native shell icon sizes.
+
+After changing the brand asset or icon settings, regenerate and commit them:
 
 ```bash
 dart run flutter_launcher_icons
+dart run tool/generate_windows_icon.dart
 ```
 
 CI verifies the committed icons match the generator output.

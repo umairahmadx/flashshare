@@ -55,7 +55,10 @@ dev_dependencies:
     sdk: flutter
   flutter_launcher_icons: ^0.14.3
   flutter_lints: ^6.0.0
+  image: ^4.8.0
 
+# Generates Android, iOS, web and macOS icons. Windows is generated separately
+# by tool/generate_windows_icon.dart so app_icon.ico contains every shell size.
 flutter_launcher_icons:
   image_path: "assets/logo_light.png"
   android: true
@@ -66,10 +69,6 @@ flutter_launcher_icons:
     image_path: "assets/logo_light.png"
     background_color: "#FAFAFA"
     theme_color: "#0A0A0A"
-  windows:
-    generate: true
-    image_path: "assets/logo_light.png"
-    icon_size: 256
   macos:
     generate: true
     image_path: "assets/logo_light.png"
