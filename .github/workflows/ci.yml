@@ -34,6 +34,7 @@ jobs:
       - name: Verify platform icons match brand generator output
         run: |
           dart run flutter_launcher_icons
+          dart run tool/generate_windows_icon.dart
           git diff --exit-code -- \
             android/app/src/main/res \
             ios/Runner/Assets.xcassets/AppIcon.appiconset \
