@@ -31,6 +31,17 @@ jobs:
       - name: Install packages
         run: flutter pub get
 
+      - name: Verify platform icons match brand generator output
+        run: |
+          dart run flutter_launcher_icons
+          git diff --exit-code -- \
+            android/app/src/main/res \
+            ios/Runner/Assets.xcassets/AppIcon.appiconset \
+            macos/Runner/Assets.xcassets/AppIcon.appiconset \
+            windows/runner/resources/app_icon.ico \
+            web/favicon.png \
+            web/icons
+
       - name: Analyze
         run: flutter analyze --no-fatal-infos
 
