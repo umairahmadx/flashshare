@@ -5,7 +5,7 @@ and thoughtful feature proposals are all welcome.
 
 ## Getting started
 
-1. Fork the repository and create a branch from `master`.
+1. Fork the repository and create a branch from `main`.
 2. Install the prerequisites in [README.md](README.md#requirements).
 3. Run the checks locally:
 

@@ -2,11 +2,16 @@ name: Release
 
 on:
   push:
+    branches: [main]
     tags: ['v*.*.*']
   workflow_dispatch:
 
 permissions:
   contents: write
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
 
 jobs:
   android:
@@ -102,11 +107,17 @@ jobs:
         shell: pwsh
         run: Compress-Archive -Path build/windows/x64/runner/Release/* -DestinationPath flashshare-windows-x64.zip
 
+      - name: Build Windows installer (Inno Setup)
+        shell: pwsh
+        run: ./scripts/build_windows_installer.ps1
+
       - name: Upload Windows bundle
         uses: actions/upload-artifact@v7
         with:
           name: release-windows
-          path: flashshare-windows-x64.zip
+          path: |
+            flashshare-windows-x64.zip
+            dist/flashshare-windows-x64-setup.exe
 
   macos:
     name: Build macOS app
@@ -173,20 +184,84 @@ jobs:
           name: release-ios
           path: flashshare-ios-unsigned.zip
 
-  publish:
-    name: Publish GitHub Release
-    needs: [android, linux, windows, macos, ios]
+  web:
+    name: Build web bundle
     runs-on: ubuntu-latest
     steps:
+      - name: Check out source
+        uses: actions/checkout@v7
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - name: Build web (same script as Cloudflare Pages)
+        run: bash scripts/build.sh
+
+      - name: Package web bundle
+        run: tar -C build/web -czf flashshare-web.tar.gz .
+
+      - name: Upload web bundle
+        uses: actions/upload-artifact@v7
+        with:
+          name: release-web
+          path: flashshare-web.tar.gz
+
+  publish:
+    name: Publish GitHub Release
+    needs: [android, linux, windows, macos, ios, web]
+    if: ${{ github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v') }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Point rolling latest tag at this commit
+        if: ${{ github.ref == 'refs/heads/main' }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git tag -f latest "$GITHUB_SHA"
+          git push --force origin refs/tags/latest
+
       - name: Download build artifacts
-        uses: actions/download-artifact@v6
+        uses: actions/download-artifact@v8
         with:
           pattern: release-*
           path: dist
           merge-multiple: true
 
-      - name: Publish to GitHub Release
+      - name: Publish versioned release
+        if: ${{ startsWith(github.ref, 'refs/tags/v') }}
         uses: softprops/action-gh-release@v3
         with:
+          tag_name: ${{ github.ref_name }}
           files: dist/*
           generate_release_notes: true
+          overwrite_files: true
+
+      - name: Publish rolling latest release
+        if: ${{ github.ref == 'refs/heads/main' }}
+        uses: softprops/action-gh-release@v3
+        with:
+          tag_name: latest
+          name: Latest build
+          body: |
+            Automated build from `main` at commit `${{ github.sha }}`.
+
+            [Workflow run](https://github.com/${{ github.repository }}/actions/runs/${{ github.run_id }}) · [Source commit](https://github.com/${{ github.repository }}/commit/${{ github.sha }})
+
+            Artifacts:
+            - Android APKs (split by ABI)
+            - Linux x64 tarball
+            - Windows x64 zip
+            - macOS app zip
+            - iOS unsigned app zip (requires signing to install)
+            - Web build tarball
+          files: dist/*
+          overwrite_files: true
+          make_latest: true
