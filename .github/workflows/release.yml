@@ -111,13 +111,17 @@ jobs:
         shell: pwsh
         run: ./scripts/build_windows_installer.ps1
 
+      - name: Stage Windows artifacts
+        shell: pwsh
+        run: Copy-Item dist/flashshare-windows-x64-setup.exe ./flashshare-windows-x64-setup.exe
+
       - name: Upload Windows bundle
         uses: actions/upload-artifact@v7
         with:
           name: release-windows
           path: |
             flashshare-windows-x64.zip
-            dist/flashshare-windows-x64-setup.exe
+            flashshare-windows-x64-setup.exe
 
   macos:
     name: Build macOS app
@@ -235,6 +239,16 @@ jobs:
           path: dist
           merge-multiple: true
 
+      - name: Verify release assets are present
+        run: |
+          test -f dist/flashshare-windows-x64-setup.exe
+          test -f dist/flashshare-windows-x64.zip
+          test -f dist/flashshare-linux-x64.tar.gz
+          test -f dist/flashshare-macos.zip
+          test -f dist/flashshare-ios-unsigned.zip
+          test -f dist/flashshare-web.tar.gz
+          test "$(ls dist/app-*-release.apk | wc -l)" = "3"
+
       - name: Publish versioned release
         if: ${{ startsWith(github.ref, 'refs/tags/v') }}
         uses: softprops/action-gh-release@v3
@@ -258,7 +272,7 @@ jobs:
             Artifacts:
             - Android APKs (split by ABI)
             - Linux x64 tarball
-            - Windows x64 zip
+            - Windows x64 installer (`flashshare-windows-x64-setup.exe`) and portable zip
             - macOS app zip
             - iOS unsigned app zip (requires signing to install)
             - Web build tarball

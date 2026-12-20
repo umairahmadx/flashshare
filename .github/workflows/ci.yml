@@ -181,6 +181,10 @@ jobs:
         shell: pwsh
         run: ./scripts/build_windows_installer.ps1
 
+      - name: Stage Windows artifacts
+        shell: pwsh
+        run: Copy-Item dist/flashshare-windows-x64-setup.exe ./flashshare-windows-x64-setup.exe
+
       - name: Verify installer and uninstaller configuration
         shell: pwsh
         run: |
@@ -194,7 +198,7 @@ jobs:
           name: flashshare-windows
           path: |
             flashshare-windows-x64.zip
-            dist/flashshare-windows-x64-setup.exe
+            flashshare-windows-x64-setup.exe
           retention-days: 14
 
   macos:
