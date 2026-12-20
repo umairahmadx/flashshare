@@ -8,8 +8,8 @@ to [Semantic Versioning](https://semver.org/).
 
 ### Added
 
-- Windows release now includes the Flash Share brand icon (window, taskbar and
-  executable) and an Inno Setup installer (`flashshare-windows-x64-setup.exe`)
+- Windows release now includes an Inno Setup installer
+  (`flashshare-windows-x64-setup.exe`)
   with Start Menu/optional desktop shortcuts, Add/Remove Programs integration,
   silent install commands, and an uninstaller that also removes the Explorer
   context-menu registry key.
@@ -57,6 +57,13 @@ to [Semantic Versioning](https://semver.org/).
   the Cloudflare Pages Functions alongside the Node proxy.
 
 ### Fixed
+
+- Windows app/installer icons showed the Flutter logo because the Windows icon
+  had been derived from the macOS icon set, which still contained Flutter's
+  default icons. All platform icons (Windows, macOS, iOS, Android and web) are
+  now generated from the single brand asset `assets/logo_light.png` through the
+  existing `flutter_launcher_icons` configuration; CI verifies the committed
+  icons match the generator output.
 
 - History filter chips stay compact in the desktop toolbar instead of
   stretching to full-width rows, and the Send highlights share a fixed height.
