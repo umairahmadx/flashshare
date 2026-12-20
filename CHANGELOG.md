@@ -66,9 +66,8 @@ to [Semantic Versioning](https://semver.org/).
   icons match the generator output.
 - Windows shell icons (desktop/Start Menu shortcuts, taskbar and Explorer) now
   use a multi-resolution `.ico` with 16/20/24/32/40/48/64/128px 32-bit DIB
-  frames and a 256px PNG frame, the window registers a dedicated small-icon
-  handle, and the installer sets `ChangesAssociations=yes` to refresh Explorer's
-  icon cache and creates the desktop shortcut by default.
+  frames and a 256px PNG frame, and the installer sets `ChangesAssociations=yes`
+  to refresh Explorer's icon cache and creates the desktop shortcut by default.
 
 - History filter chips stay compact in the desktop toolbar instead of
   stretching to full-width rows, and the Send highlights share a fixed height.
