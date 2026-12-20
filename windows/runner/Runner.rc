@@ -89,13 +89,13 @@ BEGIN
     BEGIN
         BLOCK "040904e4"
         BEGIN
-            VALUE "CompanyName", "com.flashshare" "\0"
-            VALUE "FileDescription", "flashshare" "\0"
+            VALUE "CompanyName", "Flash Share" "\0"
+            VALUE "FileDescription", "Flash Share" "\0"
             VALUE "FileVersion", VERSION_AS_STRING "\0"
             VALUE "InternalName", "flashshare" "\0"
-            VALUE "LegalCopyright", "Copyright (C) 2026 com.flashshare. All rights reserved." "\0"
+            VALUE "LegalCopyright", "Copyright (C) 2026 Flash Share. All rights reserved." "\0"
             VALUE "OriginalFilename", "flashshare.exe" "\0"
-            VALUE "ProductName", "flashshare" "\0"
+            VALUE "ProductName", "Flash Share" "\0"
             VALUE "ProductVersion", VERSION_AS_STRING "\0"
         END
     END

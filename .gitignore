@@ -61,3 +61,5 @@ key.properties
 node_modules/
 .env
 .env.*
+
+.wrangler/

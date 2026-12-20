@@ -24,7 +24,7 @@ Connect the GitHub repository to Cloudflare Pages and use:
 
 | Setting | Value |
 |---|---|
-| Production branch | `master` |
+| Production branch | `main` |
 | Root directory | `/` (repository root) |
 | Build command | `bash scripts/build.sh` |
 | Build output directory | `build/web` |
@@ -209,9 +209,9 @@ key so the build still works — do not distribute debug-signed APKs.
 
 | Symptom | Cause | Fix |
 |---|---|---|
-| `blocked by CORS policy` to `https://storage.to/api/...` | Old bundle or static-only deployment | Redeploy latest `master`; web must call `/api`; include `functions/` or `server/server.mjs`. |
+| `blocked by CORS policy` to `https://storage.to/api/...` | Old bundle or static-only deployment | Redeploy latest `main`; web must call `/api`; include `functions/` or `server/server.mjs`. |
 | `flutter is not on PATH` on Cloudflare | Build command bypassed `scripts/build.sh` | Use `bash scripts/build.sh`; optionally set `FLUTTER_HOME`. |
-| `No functions dir at /functions found` | Pages build ran on a commit before `functions/` existed or wrong root | Ensure Pages root is repo root and redeploy latest `master`. |
+| `No functions dir at /functions found` | Pages build ran on a commit before `functions/` existed or wrong root | Ensure Pages root is repo root and redeploy latest `main`. |
 | `/api/...` returns HTML | Functions not deployed; static fallback served `index.html` | Use Git integration/Wrangler or the Node/Docker server; verify with `curl -i`. |
 | `403` / challenge HTML from `/api` | Upstream bot protection | Use current proxy implementation (sets `User-Agent: flashshare-web-proxy/1.0`). |
 | Old UI after deploy | Browser cached old bundle | Hard refresh, clear site data, or test in a private window. |

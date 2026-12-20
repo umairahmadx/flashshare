@@ -8,6 +8,17 @@ to [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- Windows release now includes the Flash Share brand icon (window, taskbar and
+  executable) and an Inno Setup installer (`flashshare-windows-x64-setup.exe`)
+  with Start Menu/optional desktop shortcuts, Add/Remove Programs integration,
+  silent install commands, and an uninstaller that also removes the Explorer
+  context-menu registry key.
+- Release workflow runs on every push to the default branch (`main`) and
+  refreshes a rolling `latest` GitHub Release containing all platform builds
+  (Android APKs, Linux tarball, Windows installer + portable zip, macOS zip,
+  unsigned iOS zip, web tarball); version tags still publish versioned releases.
+- Default branch renamed from `master` to `main` (docs, badges, workflow
+  triggers, branch protection and Cloudflare Pages production branch updated).
 - Cross-platform targets: Windows, macOS, Linux and iOS apps alongside Android
   and Web, all built in CI.
 - **Upload to Flash Share** OS integrations:
