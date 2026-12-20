@@ -177,11 +177,24 @@ jobs:
         shell: pwsh
         run: Compress-Archive -Path build/windows/x64/runner/Release/* -DestinationPath flashshare-windows-x64.zip
 
+      - name: Build Windows installer (Inno Setup)
+        shell: pwsh
+        run: ./scripts/build_windows_installer.ps1
+
+      - name: Verify installer and uninstaller configuration
+        shell: pwsh
+        run: |
+          if (-not (Test-Path dist/flashshare-windows-x64-setup.exe)) { throw 'Installer was not produced' }
+          Select-String -Path windows/installer/flashshare.iss -Pattern '\[Code\]' | Out-Null
+          Select-String -Path windows/installer/flashshare.iss -Pattern 'UninstallDisplayIcon' | Out-Null
+
       - name: Upload Windows bundle
         uses: actions/upload-artifact@v7
         with:
           name: flashshare-windows
-          path: flashshare-windows-x64.zip
+          path: |
+            flashshare-windows-x64.zip
+            dist/flashshare-windows-x64-setup.exe
           retention-days: 14
 
   macos:

@@ -13,7 +13,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/umairahmadx/flashshare/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/umairahmadx/flashshare/actions/workflows/ci.yml/badge.svg?branch=master"></a>
+  <a href="https://github.com/umairahmadx/flashshare/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/umairahmadx/flashshare/actions/workflows/ci.yml/badge.svg?branch=main"></a>
   <a href="LICENSE"><img alt="License: MIT" src="https://img.shields.io/badge/license-MIT-black.svg"></a>
   <a href="SECURITY.md"><img alt="Security policy" src="https://img.shields.io/badge/security-policy-black.svg"></a>
   <a href="CODE_OF_CONDUCT.md"><img alt="Contributor Covenant" src="https://img.shields.io/badge/contributor%20covenant-2.1-black.svg"></a>
@@ -208,6 +208,35 @@ flutter build macos --release
 flutter build ios --release --no-codesign
 ```
 
+### Build the Windows installer
+
+Windows releases ship as an Inno Setup installer (the Flash Share logo is
+embedded in the `.exe`, shortcuts, and installer):
+
+```powershell
+flutter build windows --release
+pwsh ./scripts/build_windows_installer.ps1
+# -> dist/flashshare-windows-x64-setup.exe
+```
+
+The installer creates a per-user installation, a Start Menu shortcut, an
+optional desktop shortcut, an Add/Remove Programs entry, and an uninstaller
+(`unins000.exe`). It also includes the **Upload to Flash Share** Explorer
+context menu; uninstalling removes the context-menu registry key.
+
+Silent install and uninstall (for scripts / deployment):
+
+```powershell
+# Install without prompts (default current-user location, or pass /DIR=...)
+.\flashshare-windows-x64-setup.exe /VERYSILENT /SUPPRESSMSGBOXES /NORESTART
+
+# Uninstall from the command line
+& "$env:LOCALAPPDATA\Programs\Flash Share\unins000.exe" /VERYSILENT /SUPPRESSMSGBOXES /NORESTART
+```
+
+Uninstall is also available from **Settings → Apps → Installed apps**, or
+through the Start Menu uninstaller shortcut.
+
 ### Run the web version locally
 
 **Option A — build and serve through the bundled proxy (recommended):**
@@ -269,7 +298,7 @@ Why this matters:
 - The deployed web bundle must point at `/api` (the default on web since
   v1.3.0). Builds from before v1.3.0 called `https://storage.to/api` directly
   and will show a CORS error even if the Function exists.
-- Cloudflare Pages runs the build automatically on push to `master`. If a build
+- Cloudflare Pages runs the build automatically on push to `main`. If a build
   fails, open the Pages build log and check the items in
   [Troubleshooting](#troubleshooting).
 
@@ -464,7 +493,7 @@ logging, widget navigation, and a static check that colour literals stay in
 
 CI (`.github/workflows/ci.yml`) runs on pushes to all branches, pull requests
 and manual dispatch. Its core jobs plus the Cloudflare Pages preview check are
-required for merging into `master`:
+required for merging into `main`:
 
 1. **Analyze & test** — `flutter analyze --no-fatal-infos` and `flutter test`.
 2. **Build web + proxy smoke test** — type-checks the Node proxy, runs the
@@ -474,26 +503,29 @@ required for merging into `master`:
 3. **Build Android APKs** — builds split release APKs and uploads artifacts.
 4. **Build Linux bundle** — builds `build/linux/x64/release/bundle` and uploads
    `flashshare-linux-x64.tar.gz`.
-5. **Build Windows bundle** — builds the Windows release and uploads
-   `flashshare-windows-x64.zip`.
+5. **Build Windows bundle** — builds the Windows release, packages the portable
+   `flashshare-windows-x64.zip`, and compiles the Inno Setup installer
+   `flashshare-windows-x64-setup.exe`.
 6. **Build macOS app** — builds `flashshare.app` with Swift Package Manager and
    uploads `flashshare-macos.zip`.
 7. **Build iOS app** — builds an unsigned `Runner.app` with Swift Package
    Manager, verifies `PlugIns/ShareExtension.appex` is embedded, and uploads
    `flashshare-ios-unsigned.zip`.
 
-Tag pushes (`v*.*.*`) trigger `.github/workflows/release.yml`, which builds
-Android APKs, the Linux tarball, the Windows zip and the macOS/iOS archives and
-publishes them all to a GitHub Release.
+`.github/workflows/release.yml` runs on every push to `main` and publishes all
+platform artifacts to a rolling **`latest`** GitHub Release (updated in place
+for each push): Android APKs, Linux tarball, Windows installer and portable zip,
+macOS zip, unsigned iOS zip, and the web build tarball. Pushing a `v*.*.*` tag
+additionally creates a versioned GitHub Release with the same set of artifacts.
 
 ## Troubleshooting
 
 | Symptom | Cause | Fix |
 |---|---|---|
-| `Access to XMLHttpRequest at 'https://storage.to/api/...' has been blocked by CORS policy` | Old web bundle calling storage.to directly, or static deployment without proxy/Function | Redeploy latest `master`. Web must call same-origin `/api`; ensure `functions/api/[[path]].js` or `server/server.mjs` is deployed. Hard-refresh after deploy. |
+| `Access to XMLHttpRequest at 'https://storage.to/api/...' has been blocked by CORS policy` | Old web bundle calling storage.to directly, or static deployment without proxy/Function | Redeploy latest `main`. Web must call same-origin `/api`; ensure `functions/api/[[path]].js` or `server/server.mjs` is deployed. Hard-refresh after deploy. |
 | `flutter is not on PATH` in Cloudflare Pages build | Cloudflare image has no Flutter; build command bypassed `scripts/build.sh` | Set Pages build command to `bash scripts/build.sh` (it installs Flutter stable automatically). |
 | Pages build succeeds but `/api/...` returns HTML | `functions/` directory not deployed (direct upload of `build/web` only, or wrong root directory) | Keep Pages root directory at repo root so `functions/` is detected, or deploy with Wrangler from repo root. |
-| Cloudflare Pages build log says `No functions dir at /functions found` | Deployment was from an older commit before `functions/` existed | Redeploy from latest `master`; verify repository root contains `functions/api/[[path]].js`. |
+| Cloudflare Pages build log says `No functions dir at /functions found` | Deployment was from an older commit before `functions/` existed | Redeploy from latest `main`; verify repository root contains `functions/api/[[path]].js`. |
 | Browser still shows old UI / old CORS error after deploy | Cached old bundle/service worker | Hard refresh, clear site data, or reopen a private window; confirm `curl https://<site>/ \| grep flashShareWeb`. |
 | `/api` returns `403` or HTML challenge | Upstream bot protection / missing proxy User-Agent | Use the current proxies (`server/server.mjs` and `functions/api/[[path]].js` set `flashshare-web-proxy/1.0`). |
 | Service worker share target does nothing | Not a secure context (plain HTTP on a non-localhost host) or browser lacks service worker support | Serve over HTTPS or localhost. |
@@ -538,9 +570,11 @@ web/                            PWA shell, _headers, manifest, icons, share-targ
 android/                        Android app, manifest, Gradle config
 ios/                            iOS app, SceneDelegate, ShareExtension target
 macos/                          macOS app, Finder Services bridge, entitlements
-windows/                        Windows runner (Explorer context menu via registry)
+windows/                        Windows runner + installer/flashshare.iss (Inno Setup)
 linux/                          Linux runner (file manager scripts, Dolphin menu)
 scripts/build.sh                Reproducible web build helper (bootstraps Flutter)
+scripts/build_windows_installer.ps1  Builds the Inno Setup Windows installer
+scripts/generate_windows_icon.py     Generates app_icon.ico from the brand icons
 test/                           Dart unit/widget tests + Cloudflare Function tests
 docs/                           Deployment, architecture, and design specs
 .github/                        CI workflows, issue templates, PR template
