@@ -208,6 +208,19 @@ flutter build macos --release
 flutter build ios --release --no-codesign
 ```
 
+### App icons
+
+All platform icons (Android, iOS, web, Windows and macOS) are generated from the
+single brand asset `assets/logo_light.png` using the `flutter_launcher_icons`
+configuration in `pubspec.yaml`. After changing the brand asset or icon
+settings, regenerate and commit them:
+
+```bash
+dart run flutter_launcher_icons
+```
+
+CI verifies the committed icons match the generator output.
+
 ### Build the Windows installer
 
 Windows releases ship as an Inno Setup installer (the Flash Share logo is
@@ -574,7 +587,6 @@ windows/                        Windows runner + installer/flashshare.iss (Inno 
 linux/                          Linux runner (file manager scripts, Dolphin menu)
 scripts/build.sh                Reproducible web build helper (bootstraps Flutter)
 scripts/build_windows_installer.ps1  Builds the Inno Setup Windows installer
-scripts/generate_windows_icon.py     Generates app_icon.ico from the brand icons
 test/                           Dart unit/widget tests + Cloudflare Function tests
 docs/                           Deployment, architecture, and design specs
 .github/                        CI workflows, issue templates, PR template
