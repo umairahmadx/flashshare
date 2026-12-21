@@ -45,7 +45,7 @@ dependencies:
   share_plus: ^12.0.2
   cached_network_image: ^3.4.1
   fc_native_video_thumbnail: ^4.0.0
-  path_provider: ^2.1.6
+  path_provider: ^2.1.7
   flutter_cache_manager: ^3.4.1
   pdfx: ^2.11.1
   web: ^1.1.2
