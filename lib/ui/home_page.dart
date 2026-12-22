@@ -192,34 +192,41 @@ class _HomePageState extends State<HomePage> {
 
   Future<void> _pick() async {
     AppLog.debug('File picker opened', source: 'ui.send');
-    FilePickerResult? res;
+    List<PlatformFile> picked;
     try {
-      res = await FilePicker.pickFiles(allowMultiple: true, withData: kIsWeb);
+      picked = await FilePicker.pickFiles();
     } catch (e, st) {
       AppLog.error('File picker failed: $e', stack: st, source: 'picker');
       if (mounted) showToast(context, 'Could not open the file picker: $e');
       return;
     }
-    if (res == null) {
+    if (picked.isEmpty) {
       AppLog.debug('File picker cancelled', source: 'ui.send');
       return;
     }
-    final files = res.files
-        .where(
-          (pf) => pf.bytes != null || (pf.path != null && pf.path!.isNotEmpty),
-        )
-        .map((pf) {
-          if (pf.bytes != null) return BytesFile(pf.name, pf.bytes!);
-          return fileFromPath(pf.path!);
-        })
-        .toList();
+    final files = <AppFile>[];
+    for (final pf in picked) {
+      final path = pf.path;
+      if (path != null && path.isNotEmpty) {
+        files.add(fileFromPath(path));
+        continue;
+      }
+      try {
+        files.add(BytesFile(pf.name, await pf.readAsBytes()));
+      } catch (e) {
+        AppLog.warning(
+          'Could not read picked entry ${pf.name}: $e',
+          source: 'picker',
+        );
+      }
+    }
     AppLog.info(
-      'Picked ${files.length} of ${res.files.length} entries',
+      'Picked ${files.length} of ${picked.length} entries',
       source: 'picker',
     );
-    if (files.length != res.files.length) {
+    if (files.length != picked.length) {
       AppLog.warning(
-        '${res.files.length - files.length} picked entr(ies) had neither bytes nor a path and were dropped',
+        '${picked.length - files.length} picked entr(ies) had no readable path or bytes and were dropped',
         source: 'picker',
       );
     }
