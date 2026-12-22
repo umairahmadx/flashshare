@@ -34,18 +34,18 @@ dependencies:
   # The following adds the Cupertino Icons font to your application.
   # Use with the CupertinoIcons class for iOS style icons.
   cupertino_icons: ^2.0.0
-  dio: ^5.10.0
-  file_picker: ^11.0.3
+  dio: ^5.11.1
+  file_picker: ^13.6.3
   archive: ^4.7.1
   shared_preferences: ^2.5.5
   receive_sharing_intent: ^1.9.0
   flutter_background_service: ^5.0.10
   permission_handler: ^13.1.1
   qr_flutter: ^4.1.0
-  share_plus: ^12.0.2
-  cached_network_image: ^3.4.1
+  share_plus: ^13.3.1
+  cached_network_image: ^4.1.2
   fc_native_video_thumbnail: ^4.0.0
-  path_provider: ^2.1.6
+  path_provider: ^2.1.7
   flutter_cache_manager: ^3.4.1
   pdfx: ^2.11.1
   web: ^1.1.2
@@ -55,7 +55,7 @@ dev_dependencies:
     sdk: flutter
   flutter_launcher_icons: ^0.14.3
   flutter_lints: ^6.0.0
-  image: ^4.8.0
+  image: ^4.13.1
 
 # Generates Android, iOS, web and macOS icons. Windows is generated separately
 # by tool/generate_windows_icon.dart so app_icon.ico contains every shell size.
